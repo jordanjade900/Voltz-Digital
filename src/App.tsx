@@ -5,11 +5,9 @@ import {
   Briefcase, 
   Bolt, 
   Mail, 
-  Calendar, 
   Play, 
   Target, 
   ShieldCheck, 
-  ShoppingCart, 
   Pen, 
   TrendingUp, 
   Star, 
@@ -17,36 +15,37 @@ import {
   X, 
   Loader,
   ChevronDown, 
-  MessageSquare, 
   ArrowRight, 
-  Instagram, 
-  Facebook, 
-  Linkedin, 
   ArrowUp,
   CreditCard,
-  XCircle
+  ExternalLink,
+  LockKeyhole
 } from 'lucide-react';
+import LeadForm from './components/LeadForm';
+import { initializeAnalytics, trackEvent, trackStandardEvent } from './lib/analytics';
 
 const Particles = lazy(() => import('./components/Particles'));
-const OnboardingForm = lazy(() => import('./components/OnboardingForm'));
-const AdminPortal = lazy(() => import('./components/AdminPortal'));
+
+const GOOGLE_ONBOARDING_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdMGJzZIfm-zK4zj8vAawX2bhTaNkctbX2U-OoirKh95U5DjA/viewform?usp=publish-editor';
 
 export default function App() {
   const [activeSection, setActiveSection] = useState('home');
   const [isNavVisible, setIsNavVisible] = useState(false);
-  const [portfolioFilter, setPortfolioFilter] = useState('all');
   const [scrollY, setScrollY] = useState(0);
   const [selectedVideo, setSelectedVideo] = useState<string | null>(null);
   const [isVideoLoading, setIsVideoLoading] = useState(true);
-  const [showOnboarding, setShowOnboarding] = useState(false);
-  const [showAdminPortal, setShowAdminPortal] = useState(false);
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
+  const [inquiryPackage, setInquiryPackage] = useState('');
   const [selectedPackageForAgreement, setSelectedPackageForAgreement] = useState<string | null>(null);
   const [agreementChecked, setAgreementChecked] = useState(false);
   const navIndicatorRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const isAutoScrolling = useRef(false);
   const autoScrollTimeout = useRef<number | null>(null);
+
+  useEffect(() => {
+    initializeAnalytics();
+  }, []);
 
   // Scroll-based Reveal Animations for Fade-up Elements
   useEffect(() => {
@@ -83,15 +82,10 @@ export default function App() {
 
   // Section Tracking & Global Event Listeners
   useEffect(() => {
-    // Check for onboarding trigger in URL
     const params = new URLSearchParams(window.location.search);
     if (params.get('onboarding') === 'true' || params.get('order') === 'success') {
-      if (localStorage.getItem('skipOnboarding') !== 'true') {
-        setShowOnboarding(true);
-      }
-      localStorage.removeItem('skipOnboarding');
-      // Clean up URL without refreshing
-      window.history.replaceState({}, document.title, window.location.pathname);
+      window.location.replace(GOOGLE_ONBOARDING_URL);
+      return;
     }
 
     const sectionObserverOptions = {
@@ -208,14 +202,13 @@ export default function App() {
     setAgreementChecked(packageType === 'Standalone'); // Standalone agreement preview doesn't require check to dismiss or read
   };
 
-  const handleProceedToPayment = (packageType: string, paymentMode: 'upfront' | 'split1' | 'split2' = 'upfront') => {
-    // If they are paying the remaining balance, skip onboarding
-    if (paymentMode === 'split2') {
-      localStorage.setItem('skipOnboarding', 'true');
-    } else {
-      localStorage.removeItem('skipOnboarding');
-    }
+  const handlePackageInquiry = (packageType: string) => {
+    setInquiryPackage(packageType);
+    trackStandardEvent('Contact', { package: packageType, source: 'pricing_card' });
+    document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
+  };
 
+  const handleProceedToPayment = (packageType: string, paymentMode: 'upfront' | 'split1' | 'split2' = 'upfront') => {
     const checkoutLinks: { [key: string]: { upfront?: string, split1?: string, split2?: string } } = {
       'Bronze': { upfront: 'https://whop.com/checkout/plan_hYndIG5BiktAY' },
       'Silver': { 
@@ -234,54 +227,59 @@ export default function App() {
     
     const planLinks = checkoutLinks[packageType] || {};
     const url = planLinks[paymentMode] || planLinks.upfront || 'https://whop.com/voltz-digital/checkout/prod_w4K0Oa0QTDnKx?direct=true';
-    window.open(url, "_blank");
+    trackStandardEvent('InitiateCheckout', { package: packageType, payment_mode: paymentMode });
+    const checkoutWindow = window.open(url, '_blank', 'noopener,noreferrer');
+    if (checkoutWindow) checkoutWindow.opener = null;
     setSelectedPackageForAgreement(null);
   };
 
-    const portfolioItems = [
-    { id: 1, category: 'design-concept', tag: 'Design Concept', title: 'Verdant', videoUrl: 'https://res.cloudinary.com/dad155oxi/video/upload/f_auto,q_auto,vc_auto/v1780353369/Verdant_Final_gln7ec.mov', img: 'https://res.cloudinary.com/dad155oxi/video/upload/f_auto,q_auto,w_600/v1780353369/Verdant_Final_gln7ec.jpg', desc: 'A lush landscape design concept centering on organic environmental harmony and sustainable aesthetics.' },
-    { id: 2, category: 'design-concept', tag: 'Design Concept', title: 'Meridian', videoUrl: 'https://res.cloudinary.com/dad155oxi/video/upload/f_auto,q_auto,vc_auto/v1780353088/Meridian_rjtos2.mov', img: 'https://res.cloudinary.com/dad155oxi/video/upload/f_auto,q_auto,w_600/v1780353088/Meridian_rjtos2.jpg', desc: 'A conceptual architectural study exploring minimal structural geometry and modern spatial dynamics.' },
-    { id: 3, category: 'design-concept', tag: 'Design Concept', title: 'Aurelle', videoUrl: 'https://res.cloudinary.com/dad155oxi/video/upload/f_auto,q_auto,vc_auto/v1780213227/Aurelle_ch36y2.mov', img: 'https://res.cloudinary.com/dad155oxi/image/upload/v1779861300/Max_a_It_should_be_season__xiv1wp.png', desc: 'A sophisticated French-themed luxury fashion platform design concept.' },
-    { id: 4, category: 'design-concept', tag: 'Design Concept', title: 'Astaor', videoUrl: 'https://res.cloudinary.com/dad155oxi/video/upload/f_auto,q_auto,vc_auto/v1780353132/Astaor_Final_nz6eyv.mov', img: 'https://res.cloudinary.com/dad155oxi/video/upload/f_auto,q_auto,w_600/v1780353132/Astaor_Final_nz6eyv.jpg', desc: 'A high-performance futuristic car design concept pushing the limits of automotive engineering and aerodynamic form.' },
-    { id: 5, category: 'ecommerce', tag: 'E-Commerce', title: 'Artelier', videoUrl: 'https://res.cloudinary.com/dad155oxi/video/upload/f_auto,q_auto,vc_auto/v1776499132/ARTELIER_FINAL_zoqqfy.mov', img: 'https://res.cloudinary.com/dad155oxi/image/upload/f_auto,q_auto,w_600/v1776846762/WhatsApp_Image_2026-04-22_at_3.30.51_AM_a4uexu.jpg', desc: 'A bespoke makeup e-commerce experience designed for high-end luxury and artistic expression.' },
-    { id: 6, category: 'design-concept', tag: 'Design Concept', title: 'Bushido', videoUrl: 'https://res.cloudinary.com/dad155oxi/video/upload/f_auto,q_auto,vc_auto/v1776847518/BUSHIDO_FINAL_rjxvm4.mov', img: 'https://res.cloudinary.com/dad155oxi/image/upload/f_auto,q_auto,w_600/v1776846762/WhatsApp_Image_2026-04-22_at_3.31.51_AM_wsjvkk.jpg', desc: 'A dedicated digital space for the ancient art of Japanese swordsmanship and traditional forge craftsmanship.' }
+  const portfolioItems = [
+    { id: 1, tag: 'Independent build', sector: 'Landscape & hospitality', title: 'Verdant', scope: 'Brand direction · Lead-generation website', videoUrl: 'https://res.cloudinary.com/dad155oxi/video/upload/f_auto,q_auto,vc_auto/v1780353369/Verdant_Final_gln7ec.mov', img: 'https://res.cloudinary.com/dad155oxi/video/upload/f_auto,q_auto,w_600/v1780353369/Verdant_Final_gln7ec.jpg', desc: 'A calm, image-led website system designed to turn visual credibility into consultation enquiries.' },
+    { id: 2, tag: 'Independent build', sector: 'Architecture', title: 'Meridian', scope: 'Portfolio strategy · Responsive build', videoUrl: 'https://res.cloudinary.com/dad155oxi/video/upload/f_auto,q_auto,vc_auto/v1780353088/Meridian_rjtos2.mov', img: 'https://res.cloudinary.com/dad155oxi/video/upload/f_auto,q_auto,w_600/v1780353088/Meridian_rjtos2.jpg', desc: 'A restrained project showcase that gives detailed work room to breathe while keeping contact paths clear.' },
+    { id: 3, tag: 'Independent build', sector: 'Luxury fashion', title: 'Aurelle', scope: 'Editorial design · Product storytelling', videoUrl: 'https://res.cloudinary.com/dad155oxi/video/upload/f_auto,q_auto,vc_auto/v1780213227/Aurelle_ch36y2.mov', img: 'https://res.cloudinary.com/dad155oxi/image/upload/v1779861300/Max_a_It_should_be_season__xiv1wp.png', desc: 'A refined fashion experience balancing strong art direction with an intuitive route into the collection.' },
+    { id: 4, tag: 'Independent build', sector: 'Automotive', title: 'Astaor', scope: 'Launch page · Motion system', videoUrl: 'https://res.cloudinary.com/dad155oxi/video/upload/f_auto,q_auto,vc_auto/v1780353132/Astaor_Final_nz6eyv.mov', img: 'https://res.cloudinary.com/dad155oxi/video/upload/f_auto,q_auto,w_600/v1780353132/Astaor_Final_nz6eyv.jpg', desc: 'A cinematic product launch page built around speed, technical detail, and decisive calls to action.' },
+    { id: 5, tag: 'Independent build', sector: 'Beauty e-commerce', title: 'Artelier', scope: 'Shop experience · Product merchandising', videoUrl: 'https://res.cloudinary.com/dad155oxi/video/upload/f_auto,q_auto,vc_auto/v1776499132/ARTELIER_FINAL_zoqqfy.mov', img: 'https://res.cloudinary.com/dad155oxi/image/upload/f_auto,q_auto,w_600/v1776846762/WhatsApp_Image_2026-04-22_at_3.30.51_AM_a4uexu.jpg', desc: 'A premium shopping experience designed to make product discovery and purchase feel direct and considered.' },
+    { id: 6, tag: 'Independent build', sector: 'Craft & culture', title: 'Bushido', scope: 'Editorial commerce · Brand storytelling', videoUrl: 'https://res.cloudinary.com/dad155oxi/video/upload/f_auto,q_auto,vc_auto/v1776847518/BUSHIDO_FINAL_rjxvm4.mov', img: 'https://res.cloudinary.com/dad155oxi/image/upload/f_auto,q_auto,w_600/v1776846762/WhatsApp_Image_2026-04-22_at_3.31.51_AM_wsjvkk.jpg', desc: 'A story-driven experience that presents traditional craftsmanship with the authority of a specialist brand.' }
   ];
-
-  const filteredPortfolio = portfolioFilter === 'all' 
-    ? portfolioItems 
-    : portfolioItems.filter(item => item.category === portfolioFilter);
 
   return (
     <div className="app-container">
+      <a className="skip-link" href="#main-content">Skip to main content</a>
       <Helmet>
-        <title>Voltz Digital | Global Performance Web Design & Digital Infrastructure</title>
-        <meta name="description" content="Voltz Digital delivers high-velocity digital infrastructure and conversion-optimized websites for global brands. Specialists in high-performance landing pages, advanced animations, and rapid web development." />
-        <meta name="keywords" content="global web design agency, high performance websites, conversion optimized design, scalable ecommerce, fast web development, premium digital infrastructure" />
-        <link rel="canonical" href="https://voltzdigital.com" />
+        <title>Voltz Digital | Websites Built to Generate Enquiries</title>
+        <meta name="description" content="Voltz Digital designs fast, conversion-focused websites for Jamaican, Caribbean, and global service businesses. Launch in 7–14 days with lead capture built in." />
+        <meta name="keywords" content="Jamaica web design, Caribbean web design, lead generation website, service business website, fast web development" />
+        <link rel="canonical" href="https://voltzdigitalja.com/" />
         
         {/* Open Graph / Facebook */}
         <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://voltzdigital.com" />
-        <meta property="og:title" content="Voltz Digital | Global Performance Web Design" />
-        <meta property="og:description" content="High-velocity digital infrastructure for brands that want to scale globally. Custom builds delivered in record time." />
+        <meta property="og:url" content="https://voltzdigitalja.com/" />
+        <meta property="og:title" content="Voltz Digital | Websites Built to Generate Enquiries" />
+        <meta property="og:description" content="Fast, conversion-focused websites for growing service businesses." />
         <meta property="og:image" content="https://i.postimg.cc/1XL45pYk/Can-u-make-only-the-outline-of-the-lightning-be-wh-delpmaspu-removebg-preview.png" />
 
         {/* Twitter */}
         <meta property="twitter:card" content="summary_large_image" />
-        <meta property="twitter:url" content="https://voltzdigital.com" />
-        <meta property="twitter:title" content="Voltz Digital | Global Performance Web Design" />
-        <meta property="twitter:description" content="High-velocity digital infrastructure for brands that want to scale globally. Custom builds delivered in record time." />
+        <meta property="twitter:url" content="https://voltzdigitalja.com/" />
+        <meta property="twitter:title" content="Voltz Digital | Websites Built to Generate Enquiries" />
+        <meta property="twitter:description" content="Fast, conversion-focused websites for growing service businesses." />
         <meta property="twitter:image" content="https://i.postimg.cc/1XL45pYk/Can-u-make-only-the-outline-of-the-lightning-be-wh-delpmaspu-removebg-preview.png" />
 
         {/* JSON-LD Structured Data */}
         <script type="application/ld+json">
           {JSON.stringify({
             "@context": "https://schema.org",
-            "@type": "DigitalDocument",
+            "@type": "ProfessionalService",
             "name": "Voltz Digital",
-            "description": "High-velocity digital infrastructure and conversion-optimized websites for global brands.",
-            "url": "https://voltzdigital.com",
+            "description": "Conversion-focused web design and development for growing service businesses.",
+            "url": "https://voltzdigitalja.com/",
             "logo": "https://i.postimg.cc/1XL45pYk/Can-u-make-only-the-outline-of-the-lightning-be-wh-delpmaspu-removebg-preview.png",
+            "email": "info@voltzdigitalja.com",
+            "address": {
+              "@type": "PostalAddress",
+              "addressLocality": "Kingston",
+              "addressCountry": "JM"
+            },
             "areaServed": "Worldwide",
             "serviceType": [
               "Web Design",
@@ -339,36 +337,36 @@ export default function App() {
         </a>
       </header>
 
-      <main>
+      <main id="main-content">
         {/* Home Section */}
         <section id="home" className="hero-new">
           <div className="hero-left">
-            <p className="small-motto">You innovate,<br /><strong>we automate.</strong></p>
+            <p className="small-motto">Web design for<br /><strong>growth-focused businesses.</strong></p>
           </div>
           <div className="hero-center">
             <h1 className="massive-text fade-up">
-              <span className="em-dash"></span> The faster way<br />
-              to <span className="highlight">design,</span> <span className="highlight">build,</span> and<br />
-              <span className="highlight">scale</span> your brand.
+              <span className="em-dash"></span> Turn attention<br />
+              into <span className="highlight">calls,</span> <span className="highlight">bookings,</span> and<br />
+              qualified <span className="highlight">enquiries.</span>
             </h1>
             <div className="hero-action-row fade-up delay-1">
               <div className="action-text">
-                <h3>Premium Deployment</h3>
-                <p>Transform<br />your business today.</p>
+                <h3>Free website audit</h3>
+                <p>Get three practical<br />conversion improvements.</p>
               </div>
               <div className="action-line"></div>
-              <a href="#pricing" className="btn-primary-action" onClick={(e) => handleNavClick(e, 'pricing')}>
-                <ArrowRight size={20} /> Start Your Build
+              <a href="#contact" className="btn-primary-action" onClick={(e) => { handleNavClick(e, 'contact'); trackStandardEvent('Contact', { source: 'hero' }); }}>
+                <ArrowRight size={20} /> Get my free audit
               </a>
             </div>
             <div className="hero-stats-row fade-up delay-2">
               <div className="stat-block">
-                <div className="stat-val highlight">97.8<span className="stat-unit">%</span></div>
-                <div className="stat-desc"><strong>Uptime</strong><br />30-day monitoring</div>
+                <div className="stat-val highlight">7–14</div>
+                <div className="stat-desc"><strong>Days</strong><br />Typical launch window</div>
               </div>
               <div className="stat-block">
-                <div className="stat-val highlight">+31.2<span className="stat-unit">%</span></div>
-                <div className="stat-desc"><strong>Performance</strong><br />AI optimized bundle</div>
+                <div className="stat-val highlight">100<span className="stat-unit">%</span></div>
+                <div className="stat-desc"><strong>Mobile-first</strong><br />Every package</div>
               </div>
             </div>
           </div>
@@ -379,33 +377,33 @@ export default function App() {
           <div className="container">
             <div className="section-header fade-up">
               <h2>Core Capabilities</h2>
-              <p>Everything you need to dominate your market, delivered at lightning speed.</p>
+              <p>Plan, design, and build the pages your customers need to act.</p>
             </div>
             <div className="grid grid-3">
               <div className="minimal-card fade-up delay-1">
                 <Bolt size={32} strokeWidth={1.5} style={{ color: 'var(--primary)', marginBottom: '20px' }} />
-                <h3>Website Design</h3>
-                <p>Modern, mobile-responsive websites designed to attract customers and look outstanding on any device. We focus on conversion-driven aesthetics.</p>
+                <h3>Conversion-led websites</h3>
+                <p>Clear messaging, mobile-first layouts, and calls to action shaped around the way customers actually choose a business.</p>
               </div>
               <div className="minimal-card fade-up delay-2">
                 <Target size={32} strokeWidth={1.5} style={{ color: 'var(--primary)', marginBottom: '20px' }} />
-                <h3>SEO Optimization</h3>
-                <p>Increase search rankings on Google and dominate your market with our proven SEO strategies, integrated into the source code from day one.</p>
+                <h3>Search-ready foundations</h3>
+                <p>Technical metadata, accessible structure, and fast-loading pages that give search engines a clean foundation to understand.</p>
               </div>
               <div className="minimal-card fade-up delay-3">
                 <ShieldCheck size={32} strokeWidth={1.5} style={{ color: 'var(--primary)', marginBottom: '20px' }} />
                 <h3>Website Maintenance</h3>
-                <p>Keep your platform fast, secure, and continuously online with our reliable maintenance plans, leaving the technical details to our team.</p>
+                <p>Backups, updates, monitoring, and support that keep the website dependable after launch.</p>
               </div>
               <div className="minimal-card fade-up delay-1">
                 <Pen size={32} strokeWidth={1.5} style={{ color: 'var(--primary)', marginBottom: '20px' }} />
                 <h3>Copywriting</h3>
-                <p>Persuasive, SEO-optimized copy that speaks directly to your target audience and motivates them to engage.</p>
+                <p>Plain, specific messaging that explains what you offer, who it is for, and what the visitor should do next.</p>
               </div>
               <div className="minimal-card fade-up delay-2">
                 <TrendingUp size={32} strokeWidth={1.5} style={{ color: 'var(--primary)', marginBottom: '20px' }} />
                 <h3>Analytics Setup</h3>
-                <p>Track your business success with advanced analytics integrations, providing clear, actionable insights into visitor behaviors and website performance.</p>
+                <p>Optional Meta Pixel and Google Analytics integrations configured around useful actions such as enquiries and checkout starts.</p>
               </div>
             </div>
           </div>
@@ -421,16 +419,16 @@ export default function App() {
                   <span style={{ color: 'var(--primary)' }}>Delivery</span>
                 </h2>
                 <p style={{ color: 'var(--text-muted)', fontSize: '1.1rem', lineHeight: 1.6, maxWidth: '400px' }}>
-                  We've optimized our development pipeline to get your high-performance infrastructure live in record time with zero technical friction.
+                   A clear path from the first conversation to launch, with fewer handoffs and no mystery around the next step.
                 </p>
               </div>
               
               <div className="how-it-works-steps">
                 {[
-                  { num: '01', title: 'Choose a Package', desc: 'Select the plan that fits your business needs from our transparent pricing tiers. No hidden fees.' },
-                  { num: '02', title: 'Secure Checkout', desc: "Complete your transaction via WHOP. You'll receive an instant confirmation and project receipt." },
-                  { num: '03', title: 'Detailed Onboarding', desc: 'Fill out our brief technical form. Our lead engineer will contact you within 4 hours to sync.' },
-                  { num: '04', title: 'Rapid Delivery', desc: 'Watch your site go live in just 7-14 days. We handle all the deployment and technical setup.' }
+                  { num: '01', title: 'Request an audit', desc: 'Tell us what the current website or social presence needs to accomplish.' },
+                  { num: '02', title: 'Choose the scope', desc: 'We recommend a package and confirm the pages, features, timeline, and responsibilities.' },
+                  { num: '03', title: 'Confirm and onboard', desc: 'Review the agreement, complete secure checkout, then submit the Google onboarding form.' },
+                  { num: '04', title: 'Build and launch', desc: 'Review focused milestones and launch in 7–14 days once content and approvals are ready.' }
                 ].map((step, i) => (
                   <div 
                     key={i} 
@@ -464,8 +462,8 @@ export default function App() {
         <section id="pricing" className="minimal-section">
           <div className="container">
             <div className="section-header fade-up">
-              <h2>Transparent Pricing</h2>
-              <p>No hidden fees. Just high-quality infrastructure. Pricing in USD.</p>
+              <h2>Choose a starting point</h2>
+              <p>Every project starts with a short fit check before payment. Pricing in USD.</p>
             </div>
             <div className="grid grid-3">
               {[
@@ -483,9 +481,12 @@ export default function App() {
                       <li key={j}><Check size={16} /> {f}</li>
                     ))}
                   </ul>
-                  <button onClick={() => handleCheckout(p.name)} className={p.popular ? "btn-primary-action btn-block" : "btn-outline btn-block"}>
-                    Get Started
-                  </button>
+                  <div className="pricing-actions">
+                    <button onClick={() => handlePackageInquiry(p.name)} className={p.popular ? "btn-primary-action btn-block" : "btn-outline btn-block"}>
+                      Discuss {p.name}
+                    </button>
+                    <button onClick={() => handleCheckout(p.name)} className="text-link">Review terms & checkout</button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -526,8 +527,8 @@ export default function App() {
             {/* Maintenance Pricing */}
             <div className="maintenance-section fade-up delay-1">
               <div className="section-header" style={{ marginBottom: '50px' }}>
-                <h2 style={{ fontSize: '2rem' }}>Maintenance Infrastructure</h2>
-                <p>Ensure your digital assets remain high-velocity, secure, and always online. Please note that maintenance services are mandatory after the free period for select plans (Pulse package is mandatory, Supercharge package is optional).</p>
+                <h2 style={{ fontSize: '2rem' }}>Ongoing website care</h2>
+                <p>Continue after the included support period with the level of monitoring, updates, and reporting that fits your business.</p>
               </div>
               <div className="grid grid-2" style={{ maxWidth: '900px', margin: '0 auto', gap: '30px' }}>
                 {[
@@ -544,9 +545,12 @@ export default function App() {
                         <li key={j}><Check size={16} style={{ color: p.popular ? 'var(--primary)' : 'inherit' }} /> {f}</li>
                       ))}
                     </ul>
-                    <button onClick={() => handleCheckout(p.name)} className={p.popular ? "btn-primary-action btn-block" : "btn-outline btn-block"}>
-                      Subscribe Now
-                    </button>
+                    <div className="pricing-actions">
+                      <button onClick={() => handlePackageInquiry(p.name)} className={p.popular ? "btn-primary-action btn-block" : "btn-outline btn-block"}>
+                        Discuss {p.name}
+                      </button>
+                      <button onClick={() => handleCheckout(p.name)} className="text-link">Review terms & subscribe</button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -562,13 +566,12 @@ export default function App() {
                 maxWidth: '100%'
               }}>
                 <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', marginBottom: '15px' }}>
-                  💳 Secure Checkout via <strong>WHOP</strong> | Credit Cards & PayPal Accepted | 256-bit SSL Encryption
+                  <CreditCard size={18} style={{ display: 'inline', marginRight: '8px', verticalAlign: 'text-bottom' }} /> Secure checkout via <strong>WHOP</strong>. Cards and PayPal accepted.
                 </p>
-                <div style={{ display: 'flex', gap: '20px', justifyContent: 'center', opacity: 0.7 }}>
-                  <CreditCard size={24} />
-                  <Facebook size={24} />
-                  <Instagram size={24} />
-                  <Linkedin size={24} />
+                <div className="payment-methods">
+                  <span>Visa</span>
+                  <span>Mastercard</span>
+                  <span>PayPal</span>
                 </div>
               </div>
             </div>
@@ -579,16 +582,26 @@ export default function App() {
         <section id="portfolio" className="minimal-section">
           <div className="container">
             <div className="section-header fade-up">
-              <h2>Recent Deployments</h2>
-              <p>Explore our latest high-performance builds for modern businesses.</p>
+              <h2>Selected work</h2>
+              <p>Business-ready independent builds, presented with the same structure and care used for commissioned work.</p>
             </div>
 
             <div className="grid grid-3">
-              {filteredPortfolio.map((item, idx) => (
+              {portfolioItems.map((item, idx) => (
                 <div 
                   key={item.id} 
                   className={`portfolio-card fade-up delay-${(idx % 3) + 1} in-view`}
-                  onClick={() => setSelectedVideo(item.videoUrl)}
+                  onClick={() => { setSelectedVideo(item.videoUrl); trackStandardEvent('ViewContent', { project: item.title }); }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      setSelectedVideo(item.videoUrl);
+                      trackStandardEvent('ViewContent', { project: item.title });
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`View ${item.title} project presentation`}
                   style={{ cursor: 'pointer' }}
                 >
                   <div className="portfolio-img-wrapper">
@@ -616,13 +629,17 @@ export default function App() {
                     />
                     <div className="portfolio-overlay">
                       <Play size={40} />
-                      <span>Watch Presentation</span>
+                      <span>View project reel</span>
                     </div>
                   </div>
                   <div className="portfolio-content">
-                    <span className="portfolio-tag">{item.tag}</span>
+                    <div className="portfolio-label-row">
+                      <span className="portfolio-tag">{item.tag}</span>
+                      <span className="portfolio-sector">{item.sector}</span>
+                    </div>
                     <h3>{item.title}</h3>
                     <p>{item.desc}</p>
+                    <span className="portfolio-scope">{item.scope}</span>
                   </div>
                 </div>
               ))}
@@ -639,11 +656,11 @@ export default function App() {
             </div>
             <div className="faq-container fade-up delay-1">
               {[
-                { q: 'How do I pay?', a: 'We use WHOP for global secure checkout. You can pay with any major credit card, Apple Pay, or PayPal. Your payment is protected with bank-level encryption. Clients in specific regions can also request alternative payment methods - contact us for details.' },
+                { q: 'How do I pay?', a: 'We use WHOP for secure online checkout, so payment details are handled by the payment provider rather than stored by Voltz Digital. Available methods are shown during checkout. Clients in specific regions can also ask about alternative payment arrangements.' },
                 { q: 'What is included in the website packages?', a: 'All packages include a custom-designed, mobile-responsive website, basic SEO optimization, and a contact form. Higher-tier packages include additional features like booking systems, advanced motion suites, and professional copywriting.' },
                 { q: 'Do you provide hosting and domain names?', a: 'Our Silver and Gold packages include 1 year of premium hosting. Domain names are typically purchased separately by the client to ensure full ownership, but we can assist you with the process.' },
                 { q: 'How long does it take to build a website?', a: 'Delivery times vary by package. The Bronze package takes about 5 days, Silver takes 7 days, and Gold takes 14 days. This timeline starts once we have received all necessary content and branding materials from you.' },
-                { q: 'What happens after the support period ends?', a: 'After your included support period (7, 30, or 90 days), we offer ongoing monthly maintenance plans to keep your site secure, updated, and performing at its best. You can also choose to manage the site yourself.' }
+                { q: 'What happens after the support period ends?', a: 'After the support or maintenance period included in your proposal, you can move to a monthly care plan or manage the website yourself. We will confirm the handover and ongoing responsibilities before launch.' }
               ].map((faq, i) => (
                 <div key={i} className="faq-item">
                   <button className="faq-question" onClick={(e) => {
@@ -677,29 +694,34 @@ export default function App() {
         <section id="contact" className="minimal-section">
           <div className="container">
             <div className="section-header fade-up">
-              <h2>Get in Touch.</h2>
-              <p>Ready to upgrade your online presence? Drop us a line or start an order to begin onboarding.</p>
+              <h2>Where is your website getting stuck?</h2>
+              <p>Tell us what needs to improve. We’ll respond with a practical recommendation, not a generic sales deck.</p>
             </div>
-            
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '60px', maxWidth: '800px', margin: '0 auto' }}>
+
+            <div className="contact-conversion-grid">
               <div className="fade-up delay-1">
-                <h3 style={{ fontSize: '1.8rem', fontWeight: 500, marginBottom: '30px', letterSpacing: '-0.02em', textAlign: 'center' }}>Contact Information</h3>
-                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '40px', marginBottom: '40px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
-                    <div style={{ width: '50px', height: '50px', borderRadius: '50%', background: 'rgba(0, 212, 255, 0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary)', fontSize: '1.2rem' }}>
-                      <Mail size={20} />
-                    </div>
-                    <div>
-                      <h4 style={{ margin: '0 0 5px 0', fontWeight: 500 }}>Email Us</h4>
-                      <p style={{ margin: 0, color: 'var(--text-muted)' }}>
-                        <a href="mailto:info@voltzdigitalja.com" style={{ color: 'inherit', textDecoration: 'none' }}>
-                          info@voltzdigitalja.com
-                        </a>
-                      </p>
-                    </div>
-                  </div>
-                </div>
+                <LeadForm initialPackage={inquiryPackage} />
               </div>
+              <aside className="client-onboarding-card fade-up delay-2">
+                <span className="eyebrow">Already confirmed your project?</span>
+                <div className="client-onboarding-icon"><LockKeyhole size={26} /></div>
+                <h3>Complete client onboarding</h3>
+                <p>Use the Google Form after payment to share your business information, website goals, content status, and brand assets.</p>
+                <a
+                  href={GOOGLE_ONBOARDING_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn-outline btn-block"
+                  onClick={() => trackEvent('OpenGoogleOnboarding', { source: 'contact_section' })}
+                >
+                  Open Google onboarding <ExternalLink size={17} />
+                </a>
+                <p className="security-note">Never submit passwords, payment details, or access codes through the form. We’ll provide a secure transfer method if account access is required.</p>
+                <div className="direct-email">
+                  <Mail size={17} />
+                  <a href="mailto:info@voltzdigitalja.com" onClick={() => trackStandardEvent('Contact', { source: 'email_link' })}>info@voltzdigitalja.com</a>
+                </div>
+              </aside>
             </div>
           </div>
         </section>
@@ -709,7 +731,7 @@ export default function App() {
       {selectedVideo && (
         <div className="video-modal" onClick={() => setSelectedVideo(null)}>
           <div className="video-modal-content" onClick={e => e.stopPropagation()}>
-            <button className="close-modal" onClick={() => setSelectedVideo(null)}>
+            <button className="close-modal" onClick={() => setSelectedVideo(null)} aria-label="Close project presentation">
               <X size={24} />
             </button>
             <div className="video-container">
@@ -758,12 +780,8 @@ export default function App() {
               loading="lazy"
               referrerPolicy="no-referrer"
             />
-            <p>Lightning-Fast Websites for Growing Businesses. You innovate, we automate.</p>
-            <div className="social-icons" style={{ display: 'flex', gap: '15px', marginTop: '20px' }}>
-              <a href="#"><Instagram size={20} /></a>
-              <a href="#"><Facebook size={20} /></a>
-              <a href="#"><Linkedin size={20} /></a>
-            </div>
+            <p>Conversion-focused websites for Jamaican and international businesses ready to grow.</p>
+            <a className="footer-email" href="mailto:info@voltzdigitalja.com">info@voltzdigitalja.com</a>
           </div>
           <div className="footer-col">
             <h4>Platform</h4>
@@ -788,16 +806,16 @@ export default function App() {
             <ul className="footer-links">
               <li><a href="#contact" onClick={(e) => handleNavClick(e, 'contact')}>Contact Us</a></li>
               <li><a href="mailto:info@voltzdigitalja.com">info@voltzdigitalja.com</a></li>
-              <li><a href="#">Kingston, Jamaica</a></li>
+              <li><span>Kingston, Jamaica</span></li>
+              <li><a href={GOOGLE_ONBOARDING_URL} target="_blank" rel="noopener noreferrer">Client Onboarding</a></li>
             </ul>
           </div>
         </div>
         <div className="footer-bottom">
           <div>&copy; 2026 Voltz Digital. All rights reserved.</div>
           <div style={{ display: 'flex', gap: '20px' }}>
-            <a href="#privacy" onClick={(e) => { e.preventDefault(); alert("Our Privacy Policy is simple: We will never sell or share your billing, contact, or company information. All client communication and assets are guarded securely via high-end database encryption."); }}>Privacy Policy</a>
+            <a href="/privacy.html">Privacy Policy</a>
             <a href="#service-agreement" onClick={(e) => { e.preventDefault(); handleCheckout('Standalone'); }}>Service Agreement</a>
-            <a href="#admin-portal" onClick={(e) => { e.preventDefault(); setShowAdminPortal(true); }}>Admin Portal</a>
           </div>
         </div>
       </footer>
@@ -810,9 +828,6 @@ export default function App() {
       >
         <ArrowUp size={20} />
       </button>
-
-      {showOnboarding && <Suspense fallback={null}><OnboardingForm onClose={() => setShowOnboarding(false)} /></Suspense>}
-      {showAdminPortal && <Suspense fallback={null}><AdminPortal onClose={() => setShowAdminPortal(false)} /></Suspense>}
 
       {selectedPackageForAgreement && (
         <div className="video-modal" style={{ zIndex: 3000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -952,7 +967,7 @@ export default function App() {
 
                 <div>
                   <h5 style={{ color: '#fff', fontWeight: 600, fontSize: '1.1rem', marginBottom: '8px' }}>MAINTENANCE SERVICES</h5>
-                  <p>Maintenance services are mandatory after the free period for select plans. Specifically, the Pulse maintenance plan is mandatory, whereas the Supercharge maintenance plan is optional.</p>
+                  <p>Ongoing maintenance is optional unless a signed proposal explicitly includes it as part of the project scope.</p>
                   <p style={{ marginTop: '8px' }}>If a maintenance plan is active, Voltz Digital will provide the services described within the selected maintenance package.</p>
                   <p style={{ marginTop: '8px', fontWeight: 500 }}>If maintenance is cancelled:</p>
                   <ul style={{ listStyleType: 'disc', paddingLeft: '20px', marginTop: '4px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
