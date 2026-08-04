@@ -325,7 +325,7 @@ export default function App({ path }: AppProps) {
                 Websites that turn <span>interest</span> into enquiries.
               </h1>
               <p className="hero-pitch-context fade-up delay-1">
-                Strategy, design, and development for Jamaican businesses ready to turn more visitors into qualified enquiries.
+                Jamaican-led strategy, design, and development for ambitious businesses worldwide—built to turn more visitors into qualified enquiries.
               </p>
               <div className="hero-pitch-actions fade-up delay-2">
                 <a href="/contact/" className="hero-pitch-primary" onClick={() => trackStandardEvent('Contact', { source: 'hero' })}>
@@ -481,6 +481,7 @@ export default function App({ path }: AppProps) {
             {/* Comparison Table */}
             <div className="comparison-container fade-up delay-4">
               <h3 style={{ textAlign: 'center', marginBottom: '40px', fontSize: '1.8rem', fontWeight: 500 }}>Compare Packages</h3>
+              <p className="comparison-scroll-hint">Swipe horizontally to compare every package</p>
               <table className="comparison-table">
                 <thead>
                   <tr>
@@ -802,10 +803,10 @@ export default function App({ path }: AppProps) {
 
       {selectedPackageForAgreement && (
         <div className="video-modal" style={{ zIndex: 3000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div className="video-modal-content" style={{ maxWidth: '800px', width: '90%', maxHeight: '90vh', display: 'flex', flexDirection: 'column', background: '#050505', border: '1px solid rgba(0, 212, 255, 0.2)', borderRadius: '16px' }} onClick={e => e.stopPropagation()}>
+          <div className="video-modal-content service-agreement-modal" style={{ maxWidth: '800px', width: '90%', maxHeight: '90vh', display: 'flex', flexDirection: 'column', background: '#050505', border: '1px solid rgba(0, 212, 255, 0.2)', borderRadius: '16px' }} onClick={e => e.stopPropagation()}>
             
             {/* Modal Header */}
-            <div style={{ padding: '24px 32px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div className="service-agreement-header" style={{ padding: '24px 32px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <h3 style={{ fontSize: '1.6rem', fontWeight: 500, margin: 0, color: '#fff', letterSpacing: '-0.02em' }}>
                   {selectedPackageForAgreement === 'Standalone' ? 'Voltz Digital Service Agreement' : `Service Agreement: ${selectedPackageForAgreement} Package`}
@@ -818,14 +819,14 @@ export default function App({ path }: AppProps) {
                 onClick={() => setSelectedPackageForAgreement(null)} 
                 aria-label="Close service agreement"
                 style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', opacity: 0.7 }}
-                className="hover:opacity-100 hover:text-[#00D4FF] transition"
+                className="service-agreement-close hover:opacity-100 hover:text-[#00D4FF] transition"
               >
                 <X size={24} />
               </button>
             </div>
 
             {/* Scrollable Agreement Body */}
-            <div style={{ padding: '32px', overflowY: 'auto', flexGrow: 1, fontSize: '0.95rem', lineHeight: '1.7', color: 'rgba(255, 255, 255, 0.85)' }} className="scrollbar-custom">
+            <div style={{ padding: '32px', overflowY: 'auto', flexGrow: 1, fontSize: '0.95rem', lineHeight: '1.7', color: 'rgba(255, 255, 255, 0.85)' }} className="service-agreement-body scrollbar-custom">
               <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
                 
                 <div style={{ textAlign: 'center', borderBottom: '1px solid rgba(255, 255, 255, 0.05)', paddingBottom: '20px', marginBottom: '10px' }}>
@@ -1018,7 +1019,7 @@ export default function App({ path }: AppProps) {
             </div>
 
             {/* Required Checkbox and Checkout Actions Footer */}
-            <div style={{ padding: '24px 32px', borderTop: '1px solid rgba(255, 255, 255, 0.08)', background: 'rgba(0, 0, 0, 0.8)' }}>
+            <div className="service-agreement-footer" style={{ padding: '24px 32px', borderTop: '1px solid rgba(255, 255, 255, 0.08)', background: 'rgba(0, 0, 0, 0.8)' }}>
               {selectedPackageForAgreement !== 'Standalone' ? (
                 <>
                   <label className="flex items-start gap-3 select-none text-left" style={{ cursor: 'pointer', marginBottom: '20px' }}>
@@ -1033,7 +1034,7 @@ export default function App({ path }: AppProps) {
                       I have read and agree to the <strong>Voltz Digital Service Agreement</strong> and understand that work begins after payment and onboarding.
                     </span>
                   </label>
-                  <div style={{ display: 'flex', gap: '16px', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+                  <div className="service-agreement-actions" style={{ display: 'flex', gap: '16px', justifyContent: 'flex-end', flexWrap: 'wrap' }}>
                     <button 
                       onClick={() => setSelectedPackageForAgreement(null)} 
                       className="btn-outline" 
@@ -1043,7 +1044,7 @@ export default function App({ path }: AppProps) {
                     </button>
 
                     {(selectedPackageForAgreement === 'Silver' || selectedPackageForAgreement === 'Gold') ? (
-                      <div className="flex gap-4 items-start">
+                      <div className="service-agreement-payment-options flex gap-4 items-start">
                         <button 
                           disabled={!agreementChecked} 
                           onClick={() => handleProceedToPayment(selectedPackageForAgreement, 'upfront')} 
@@ -1063,7 +1064,7 @@ export default function App({ path }: AppProps) {
                           Pay Upfront (100%) <ArrowRight size={16} />
                         </button>
                         
-                        <div className="flex flex-col gap-3">
+                        <div className="service-agreement-split-options flex flex-col gap-3">
                            <button 
                              disabled={!agreementChecked} 
                              onClick={() => handleProceedToPayment(selectedPackageForAgreement, 'split1')} 
