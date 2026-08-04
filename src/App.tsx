@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState, lazy, Suspense } from 'react';
-import { Helmet } from 'react-helmet-async';
 import { 
   Home, 
   Briefcase, 
@@ -21,21 +20,38 @@ import {
   ExternalLink,
   LockKeyhole
 } from 'lucide-react';
-import LeadForm from './components/LeadForm';
 import { initializeAnalytics, trackEvent, trackStandardEvent } from './lib/analytics';
+import StaticPage from './StaticPage';
 
 const Particles = lazy(() => import('./components/Particles'));
 
 const GOOGLE_ONBOARDING_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdMGJzZIfm-zK4zj8vAawX2bhTaNkctbX2U-OoirKh95U5DjA/viewform?usp=publish-editor';
 
-export default function App() {
+type AppProps = {
+  path?: string;
+};
+
+type PortfolioItem = {
+  id: number;
+  tag: string;
+  sector: string;
+  title: string;
+  scope: string;
+  videoUrl: string;
+  img: string;
+  desc: string;
+  caseStudyUrl?: string;
+};
+
+export default function App({ path }: AppProps) {
+  const requestedPath = path || (typeof window !== 'undefined' ? window.location.pathname : '/');
   const [activeSection, setActiveSection] = useState('home');
   const [isNavVisible, setIsNavVisible] = useState(false);
   const [scrollY, setScrollY] = useState(0);
   const [selectedVideo, setSelectedVideo] = useState<string | null>(null);
   const [isVideoLoading, setIsVideoLoading] = useState(true);
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
-  const [inquiryPackage, setInquiryPackage] = useState('');
+  const [isMobile, setIsMobile] = useState(false);
+  const [clientReady, setClientReady] = useState(false);
   const [selectedPackageForAgreement, setSelectedPackageForAgreement] = useState<string | null>(null);
   const [agreementChecked, setAgreementChecked] = useState(false);
   const navIndicatorRef = useRef<HTMLDivElement>(null);
@@ -45,6 +61,8 @@ export default function App() {
 
   useEffect(() => {
     initializeAnalytics();
+    setClientReady(true);
+    setIsMobile(window.innerWidth <= 768);
   }, []);
 
   // Scroll-based Reveal Animations for Fade-up Elements
@@ -69,7 +87,7 @@ export default function App() {
 
     // Force above-the-fold Hero elements to load instantly without waiting for scroll
     const forceAboveFold = () => {
-      document.querySelectorAll('.hero-new .fade-up').forEach(el => {
+      document.querySelectorAll('.hero-pitch .fade-up').forEach(el => {
         el.classList.add('in-view');
       });
     };
@@ -202,12 +220,6 @@ export default function App() {
     setAgreementChecked(packageType === 'Standalone'); // Standalone agreement preview doesn't require check to dismiss or read
   };
 
-  const handlePackageInquiry = (packageType: string) => {
-    setInquiryPackage(packageType);
-    trackStandardEvent('Contact', { package: packageType, source: 'pricing_card' });
-    document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
-  };
-
   const handleProceedToPayment = (packageType: string, paymentMode: 'upfront' | 'split1' | 'split2' = 'upfront') => {
     const checkoutLinks: { [key: string]: { upfront?: string, split1?: string, split2?: string } } = {
       'Bronze': { upfront: 'https://whop.com/checkout/plan_hYndIG5BiktAY' },
@@ -233,7 +245,18 @@ export default function App() {
     setSelectedPackageForAgreement(null);
   };
 
-  const portfolioItems = [
+  const portfolioItems: PortfolioItem[] = [
+    {
+      id: 0,
+      tag: 'Client launch',
+      sector: 'Technology community',
+      title: 'Kingston BETA',
+      scope: 'Strategy · Interface · Responsive development',
+      videoUrl: '/portfolio/kingston-beta-showcase.mp4',
+      img: '/portfolio/kingston-beta-poster.webp',
+      desc: 'A responsive digital home for Jamaica’s pioneering technology event series and the Caribbean builders around it.',
+      caseStudyUrl: '/portfolio/kingston-beta/',
+    },
     { id: 1, tag: 'Independent build', sector: 'Landscape & hospitality', title: 'Verdant', scope: 'Brand direction · Lead-generation website', videoUrl: 'https://res.cloudinary.com/dad155oxi/video/upload/f_auto,q_auto,vc_auto/v1780353369/Verdant_Final_gln7ec.mov', img: 'https://res.cloudinary.com/dad155oxi/video/upload/f_auto,q_auto,w_600/v1780353369/Verdant_Final_gln7ec.jpg', desc: 'A calm, image-led website system designed to turn visual credibility into consultation enquiries.' },
     { id: 2, tag: 'Independent build', sector: 'Architecture', title: 'Meridian', scope: 'Portfolio strategy · Responsive build', videoUrl: 'https://res.cloudinary.com/dad155oxi/video/upload/f_auto,q_auto,vc_auto/v1780353088/Meridian_rjtos2.mov', img: 'https://res.cloudinary.com/dad155oxi/video/upload/f_auto,q_auto,w_600/v1780353088/Meridian_rjtos2.jpg', desc: 'A restrained project showcase that gives detailed work room to breathe while keeping contact paths clear.' },
     { id: 3, tag: 'Independent build', sector: 'Luxury fashion', title: 'Aurelle', scope: 'Editorial design · Product storytelling', videoUrl: 'https://res.cloudinary.com/dad155oxi/video/upload/f_auto,q_auto,vc_auto/v1780213227/Aurelle_ch36y2.mov', img: 'https://res.cloudinary.com/dad155oxi/image/upload/v1779861300/Max_a_It_should_be_season__xiv1wp.png', desc: 'A refined fashion experience balancing strong art direction with an intuitive route into the collection.' },
@@ -242,68 +265,28 @@ export default function App() {
     { id: 6, tag: 'Independent build', sector: 'Craft & culture', title: 'Bushido', scope: 'Editorial commerce · Brand storytelling', videoUrl: 'https://res.cloudinary.com/dad155oxi/video/upload/f_auto,q_auto,vc_auto/v1776847518/BUSHIDO_FINAL_rjxvm4.mov', img: 'https://res.cloudinary.com/dad155oxi/image/upload/f_auto,q_auto,w_600/v1776846762/WhatsApp_Image_2026-04-22_at_3.31.51_AM_wsjvkk.jpg', desc: 'A story-driven experience that presents traditional craftsmanship with the authority of a specialist brand.' }
   ];
 
+  if (requestedPath !== '/') {
+    return <StaticPage path={requestedPath} />;
+  }
+
   return (
     <div className="app-container">
       <a className="skip-link" href="#main-content">Skip to main content</a>
-      <Helmet>
-        <title>Voltz Digital | Websites Built to Generate Enquiries</title>
-        <meta name="description" content="Voltz Digital designs fast, conversion-focused websites for Jamaican, Caribbean, and global service businesses. Launch in 7–14 days with lead capture built in." />
-        <meta name="keywords" content="Jamaica web design, Caribbean web design, lead generation website, service business website, fast web development" />
-        <link rel="canonical" href="https://voltzdigitalja.com/" />
-        
-        {/* Open Graph / Facebook */}
-        <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://voltzdigitalja.com/" />
-        <meta property="og:title" content="Voltz Digital | Websites Built to Generate Enquiries" />
-        <meta property="og:description" content="Fast, conversion-focused websites for growing service businesses." />
-        <meta property="og:image" content="https://i.postimg.cc/1XL45pYk/Can-u-make-only-the-outline-of-the-lightning-be-wh-delpmaspu-removebg-preview.png" />
-
-        {/* Twitter */}
-        <meta property="twitter:card" content="summary_large_image" />
-        <meta property="twitter:url" content="https://voltzdigitalja.com/" />
-        <meta property="twitter:title" content="Voltz Digital | Websites Built to Generate Enquiries" />
-        <meta property="twitter:description" content="Fast, conversion-focused websites for growing service businesses." />
-        <meta property="twitter:image" content="https://i.postimg.cc/1XL45pYk/Can-u-make-only-the-outline-of-the-lightning-be-wh-delpmaspu-removebg-preview.png" />
-
-        {/* JSON-LD Structured Data */}
-        <script type="application/ld+json">
-          {JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "ProfessionalService",
-            "name": "Voltz Digital",
-            "description": "Conversion-focused web design and development for growing service businesses.",
-            "url": "https://voltzdigitalja.com/",
-            "logo": "https://i.postimg.cc/1XL45pYk/Can-u-make-only-the-outline-of-the-lightning-be-wh-delpmaspu-removebg-preview.png",
-            "email": "info@voltzdigitalja.com",
-            "address": {
-              "@type": "PostalAddress",
-              "addressLocality": "Kingston",
-              "addressCountry": "JM"
-            },
-            "areaServed": "Worldwide",
-            "serviceType": [
-              "Web Design",
-              "Web Development",
-              "E-commerce Solutions",
-              "Performance Optimization"
-            ]
-          })}
-        </script>
-      </Helmet>
-
       <div className="particles-container">
-        <Suspense fallback={null}>
-          <Particles
-            particleColors={["#00D4FF", "#ffffff"]}
-            particleCount={isMobile ? 80 : 250}
-            particleSpread={12}
-            speed={0.1}
-            particleBaseSize={100}
-            moveParticlesOnHover={false}
-            alphaParticles={false}
-            disableRotation={false}
-          />
-        </Suspense>
+        {clientReady && (
+          <Suspense fallback={null}>
+            <Particles
+              particleColors={["#00D4FF", "#ffffff"]}
+              particleCount={isMobile ? 48 : 150}
+              particleSpread={12}
+              speed={0.08}
+              particleBaseSize={90}
+              moveParticlesOnHover={false}
+              alphaParticles={false}
+              disableRotation={false}
+            />
+          </Suspense>
+        )}
       </div>
 
       <nav className={`floating-nav ${isNavVisible ? 'visible' : ''}`} ref={navRef}>
@@ -316,7 +299,7 @@ export default function App() {
         </a>
 
         <a href="#pricing" className={`${activeSection === 'pricing' ? 'active-link' : ''}`} onClick={(e) => handleNavClick(e, 'pricing')}>
-          <Bolt size={18} /> <span>Services</span>
+          <Bolt size={18} /> <span>Pricing</span>
         </a>
         <a href="#portfolio" className={`${activeSection === 'portfolio' ? 'active-link' : ''}`} onClick={(e) => handleNavClick(e, 'portfolio')}>
           <Briefcase size={18} /> <span>Portfolio</span>
@@ -327,48 +310,53 @@ export default function App() {
       </nav>
 
       <header className="minimal-header">
-        <a href="#home" className="logo" onClick={(e) => handleNavClick(e, 'home')}>
-          <img 
-            src="https://i.postimg.cc/1XL45pYk/Can-u-make-only-the-outline-of-the-lightning-be-wh-delpmaspu-removebg-preview.png" 
-            alt="Voltz Digital" 
-            loading="eager"
-            referrerPolicy="no-referrer"
-          />
+        <a href="#home" className="brand-logo" aria-label="Voltz Digital home" onClick={(e) => handleNavClick(e, 'home')}>
+          <img src="/assets/voltz-logo.png" alt="Voltz Digital" width="668" height="374" fetchPriority="high" />
         </a>
       </header>
 
       <main id="main-content">
         {/* Home Section */}
-        <section id="home" className="hero-new">
-          <div className="hero-left">
-            <p className="small-motto">Web design for<br /><strong>growth-focused businesses.</strong></p>
-          </div>
-          <div className="hero-center">
-            <h1 className="massive-text fade-up">
-              <span className="em-dash"></span> Turn attention<br />
-              into <span className="highlight">calls,</span> <span className="highlight">bookings,</span> and<br />
-              qualified <span className="highlight">enquiries.</span>
-            </h1>
-            <div className="hero-action-row fade-up delay-1">
-              <div className="action-text">
-                <h3>Free website audit</h3>
-                <p>Get three practical<br />conversion improvements.</p>
-              </div>
-              <div className="action-line"></div>
-              <a href="#contact" className="btn-primary-action" onClick={(e) => { handleNavClick(e, 'contact'); trackStandardEvent('Contact', { source: 'hero' }); }}>
-                <ArrowRight size={20} /> Get my free audit
-              </a>
-            </div>
-            <div className="hero-stats-row fade-up delay-2">
-              <div className="stat-block">
-                <div className="stat-val highlight">7–14</div>
-                <div className="stat-desc"><strong>Days</strong><br />Typical launch window</div>
-              </div>
-              <div className="stat-block">
-                <div className="stat-val highlight">100<span className="stat-unit">%</span></div>
-                <div className="stat-desc"><strong>Mobile-first</strong><br />Every package</div>
+        <section id="home" className="hero-pitch">
+          <div className="hero-pitch-shell">
+            <div className="hero-pitch-copy">
+              <p className="hero-pitch-eyebrow fade-up">Custom web design for growth-focused businesses</p>
+              <h1 className="hero-pitch-title fade-up">
+                Websites that turn <span>interest</span> into enquiries.
+              </h1>
+              <p className="hero-pitch-context fade-up delay-1">
+                Strategy, design, and development for Jamaican businesses ready to turn more visitors into qualified enquiries.
+              </p>
+              <div className="hero-pitch-actions fade-up delay-2">
+                <a href="/contact/" className="hero-pitch-primary" onClick={() => trackStandardEvent('Contact', { source: 'hero' })}>
+                  Request a free audit <ArrowRight size={19} strokeWidth={1.8} />
+                </a>
+                <a href="/portfolio/kingston-beta/" className="hero-pitch-secondary" onClick={() => trackStandardEvent('ViewContent', { source: 'hero', project: 'kingston_beta' })}>
+                  View client work <ExternalLink size={17} strokeWidth={1.8} />
+                </a>
               </div>
             </div>
+
+            <a className="hero-client-proof fade-up delay-2" href="/portfolio/kingston-beta/" aria-label="View the Kingston BETA website case study">
+              <figure className="hero-client-visual">
+                <img
+                  src="/portfolio/kingston-beta-poster.webp"
+                  alt="Kingston BETA website homepage displayed across a wide editorial layout"
+                  width="1920"
+                  height="1080"
+                  fetchPriority="high"
+                  decoding="async"
+                />
+              </figure>
+              <div className="hero-client-caption">
+                <div className="hero-client-heading">
+                  <span>Selected client</span>
+                  <strong>Kingston BETA</strong>
+                </div>
+                <p>Built for the Caribbean's longest-running tech event series and its 5,000+ member community.</p>
+                <span className="hero-client-link">View case study <ArrowRight size={17} strokeWidth={1.8} /></span>
+              </div>
+            </a>
           </div>
         </section>
 
@@ -463,7 +451,7 @@ export default function App() {
           <div className="container">
             <div className="section-header fade-up">
               <h2>Choose a starting point</h2>
-              <p>Every project starts with a short fit check before payment. Pricing in USD.</p>
+              <p>Choose a package, review the service terms, and select your secure payment option. Pricing in USD.</p>
             </div>
             <div className="grid grid-3">
               {[
@@ -482,10 +470,9 @@ export default function App() {
                     ))}
                   </ul>
                   <div className="pricing-actions">
-                    <button onClick={() => handlePackageInquiry(p.name)} className={p.popular ? "btn-primary-action btn-block" : "btn-outline btn-block"}>
-                      Discuss {p.name}
+                    <button onClick={() => handleCheckout(p.name)} className={p.popular ? "btn-primary-action btn-block" : "btn-outline btn-block"}>
+                      {p.name === 'Bronze' ? `Pay ${p.price}` : 'View payment options'}
                     </button>
-                    <button onClick={() => handleCheckout(p.name)} className="text-link">Review terms & checkout</button>
                   </div>
                 </div>
               ))}
@@ -546,10 +533,9 @@ export default function App() {
                       ))}
                     </ul>
                     <div className="pricing-actions">
-                      <button onClick={() => handlePackageInquiry(p.name)} className={p.popular ? "btn-primary-action btn-block" : "btn-outline btn-block"}>
-                        Discuss {p.name}
+                      <button onClick={() => handleCheckout(p.name)} className={p.popular ? "btn-primary-action btn-block" : "btn-outline btn-block"}>
+                        Subscribe for {p.price}
                       </button>
-                      <button onClick={() => handleCheckout(p.name)} className="text-link">Review terms & subscribe</button>
                     </div>
                   </div>
                 ))}
@@ -583,28 +569,21 @@ export default function App() {
           <div className="container">
             <div className="section-header fade-up">
               <h2>Selected work</h2>
-              <p>Business-ready independent builds, presented with the same structure and care used for commissioned work.</p>
+              <p>Real client work first, followed by independent builds that show the range of our design and development approach.</p>
             </div>
 
-            <div className="grid grid-3">
+            <div className="grid grid-3 portfolio-grid">
               {portfolioItems.map((item, idx) => (
-                <div 
+                <article
                   key={item.id} 
                   className={`portfolio-card fade-up delay-${(idx % 3) + 1} in-view`}
-                  onClick={() => { setSelectedVideo(item.videoUrl); trackStandardEvent('ViewContent', { project: item.title }); }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault();
-                      setSelectedVideo(item.videoUrl);
-                      trackStandardEvent('ViewContent', { project: item.title });
-                    }
-                  }}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`View ${item.title} project presentation`}
-                  style={{ cursor: 'pointer' }}
                 >
-                  <div className="portfolio-img-wrapper">
+                  <button
+                    type="button"
+                    className="portfolio-img-wrapper"
+                    onClick={() => { setSelectedVideo(item.videoUrl); trackStandardEvent('ViewContent', { project: item.title }); }}
+                    aria-label={`View ${item.title} project presentation`}
+                  >
                     <img 
                       src={item.img} 
                       alt={item.title} 
@@ -631,7 +610,7 @@ export default function App() {
                       <Play size={40} />
                       <span>View project reel</span>
                     </div>
-                  </div>
+                  </button>
                   <div className="portfolio-content">
                     <div className="portfolio-label-row">
                       <span className="portfolio-tag">{item.tag}</span>
@@ -640,8 +619,9 @@ export default function App() {
                     <h3>{item.title}</h3>
                     <p>{item.desc}</p>
                     <span className="portfolio-scope">{item.scope}</span>
+                    {item.caseStudyUrl && <a className="portfolio-case-link" href={item.caseStudyUrl}>Read the case study <ArrowRight size={16} /></a>}
                   </div>
-                </div>
+                </article>
               ))}
             </div>
           </div>
@@ -690,28 +670,23 @@ export default function App() {
           </div>
         </section>
 
-        {/* Contact Section */}
-        <section id="contact" className="minimal-section">
+        {/* Client Onboarding Section */}
+        <section id="contact" className="minimal-section onboarding-only-section">
           <div className="container">
-            <div className="section-header fade-up">
-              <h2>Where is your website getting stuck?</h2>
-              <p>Tell us what needs to improve. We’ll respond with a practical recommendation, not a generic sales deck.</p>
-            </div>
-
-            <div className="contact-conversion-grid">
-              <div className="fade-up delay-1">
-                <LeadForm initialPackage={inquiryPackage} />
+            <div className="onboarding-only-panel fade-up">
+              <div className="onboarding-only-copy">
+                <span className="eyebrow">Client onboarding</span>
+                <h2>Paid and ready to begin?</h2>
+                <p>Use the Google Form to send the business details, goals, content, and brand assets we need to start your project.</p>
               </div>
-              <aside className="client-onboarding-card fade-up delay-2">
-                <span className="eyebrow">Already confirmed your project?</span>
+              <aside className="onboarding-only-action">
                 <div className="client-onboarding-icon"><LockKeyhole size={26} /></div>
-                <h3>Complete client onboarding</h3>
-                <p>Use the Google Form after payment to share your business information, website goals, content status, and brand assets.</p>
+                <h3>Complete your project onboarding</h3>
                 <a
                   href={GOOGLE_ONBOARDING_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-outline btn-block"
+                  className="btn-primary-action btn-block"
                   onClick={() => trackEvent('OpenGoogleOnboarding', { source: 'contact_section' })}
                 >
                   Open Google onboarding <ExternalLink size={17} />
@@ -773,13 +748,9 @@ export default function App() {
       <footer className="minimal-footer">
         <div className="footer-grid">
           <div className="footer-col">
-            <img 
-              src="https://i.postimg.cc/1XL45pYk/Can-u-make-only-the-outline-of-the-lightning-be-wh-delpmaspu-removebg-preview.png" 
-              alt="Voltz Digital" 
-              style={{ height: '180px', marginBottom: '20px', borderRadius: '8px' }} 
-              loading="lazy"
-              referrerPolicy="no-referrer"
-            />
+            <a className="brand-logo footer-brand-logo" href="#home" aria-label="Voltz Digital home" onClick={(e) => handleNavClick(e, 'home')}>
+              <img src="/assets/voltz-logo.png" alt="Voltz Digital" width="668" height="374" loading="lazy" />
+            </a>
             <p>Conversion-focused websites for Jamaican and international businesses ready to grow.</p>
             <a className="footer-email" href="mailto:info@voltzdigitalja.com">info@voltzdigitalja.com</a>
           </div>
@@ -788,23 +759,23 @@ export default function App() {
             <ul className="footer-links">
               <li><a href="#home" onClick={(e) => handleNavClick(e, 'home')}>Home</a></li>
               <li><a href="#about" onClick={(e) => handleNavClick(e, 'about')}>About</a></li>
-              <li><a href="#pricing" onClick={(e) => handleNavClick(e, 'pricing')}>Services</a></li>
+              <li><a href="#pricing" onClick={(e) => handleNavClick(e, 'pricing')}>Pricing</a></li>
               <li><a href="#portfolio" onClick={(e) => handleNavClick(e, 'portfolio')}>Portfolio</a></li>
-              <li><a href="#contact" onClick={(e) => handleNavClick(e, 'contact')}>Contact</a></li>
+              <li><a href="/contact/">Contact</a></li>
             </ul>
           </div>
           <div className="footer-col">
             <h4>Capabilities</h4>
             <ul className="footer-links">
-              <li><a href="#about" onClick={(e) => handleNavClick(e, 'about')}>Rapid Deployment</a></li>
-              <li><a href="#about" onClick={(e) => handleNavClick(e, 'about')}>Technical SEO</a></li>
-              <li><a href="#about" onClick={(e) => handleNavClick(e, 'about')}>Managed Infrastructure</a></li>
+              <li><a href="/web-design-jamaica/">Web design Jamaica</a></li>
+              <li><a href="/seo-aio-websites/">SEO + AI-ready websites</a></li>
+              <li><a href="/website-maintenance-jamaica/">Website maintenance</a></li>
             </ul>
           </div>
           <div className="footer-col">
             <h4>Connect</h4>
             <ul className="footer-links">
-              <li><a href="#contact" onClick={(e) => handleNavClick(e, 'contact')}>Contact Us</a></li>
+              <li><a href="/contact/">Contact Us</a></li>
               <li><a href="mailto:info@voltzdigitalja.com">info@voltzdigitalja.com</a></li>
               <li><span>Kingston, Jamaica</span></li>
               <li><a href={GOOGLE_ONBOARDING_URL} target="_blank" rel="noopener noreferrer">Client Onboarding</a></li>
@@ -845,6 +816,7 @@ export default function App() {
               </div>
               <button 
                 onClick={() => setSelectedPackageForAgreement(null)} 
+                aria-label="Close service agreement"
                 style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', opacity: 0.7 }}
                 className="hover:opacity-100 hover:text-[#00D4FF] transition"
               >

@@ -26,9 +26,19 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (_request, response) => {
-      response.sendFile(path.join(distPath, 'index.html'));
+    app.use(express.static(distPath, {
+      extensions: ['html'],
+      setHeaders: (response, filePath) => {
+        if (
+          filePath.includes(`${path.sep}assets${path.sep}`) ||
+          filePath.includes(`${path.sep}portfolio${path.sep}`)
+        ) {
+          response.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        }
+      },
+    }));
+    app.use((_request, response) => {
+      response.status(404).sendFile(path.join(distPath, '404.html'));
     });
   }
 

@@ -1,6 +1,6 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, Mail } from 'lucide-react';
-import { trackStandardEvent } from '../lib/analytics';
+import { trackEvent, trackStandardEvent } from '../lib/analytics';
 
 interface LeadFormProps {
   initialPackage?: string;
@@ -18,6 +18,7 @@ const encodeForm = (data: FormData) => new URLSearchParams(
 export default function LeadForm({ initialPackage = '' }: LeadFormProps) {
   const [selectedPackage, setSelectedPackage] = useState(initialPackage);
   const [submitState, setSubmitState] = useState<SubmitState>('idle');
+  const hasTrackedStart = useRef(false);
 
   useEffect(() => {
     if (initialPackage) setSelectedPackage(initialPackage);
@@ -30,11 +31,15 @@ export default function LeadForm({ initialPackage = '' }: LeadFormProps) {
 
     try {
       const formData = new FormData(form);
-      await fetch('/', {
+      const response = await fetch('/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: encodeForm(formData),
       });
+
+      if (!response.ok) {
+        throw new Error(`Lead form returned ${response.status}`);
+      }
 
       form.reset();
       setSelectedPackage('');
@@ -42,7 +47,14 @@ export default function LeadForm({ initialPackage = '' }: LeadFormProps) {
       trackStandardEvent('Lead', { source: 'website_project_inquiry' });
     } catch {
       setSubmitState('error');
+      trackEvent('form_error', { form: 'project_inquiry' });
     }
+  };
+
+  const handleFormStart = () => {
+    if (hasTrackedStart.current) return;
+    hasTrackedStart.current = true;
+    trackEvent('form_start', { form: 'project_inquiry' });
   };
 
   if (submitState === 'success') {
@@ -64,6 +76,7 @@ export default function LeadForm({ initialPackage = '' }: LeadFormProps) {
       data-netlify="true"
       netlify-honeypot="bot-field"
       onSubmit={handleSubmit}
+      onFocusCapture={handleFormStart}
     >
       <input type="hidden" name="form-name" value="project-inquiry" />
       <p className="hidden-field" hidden aria-hidden="true">

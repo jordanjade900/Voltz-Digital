@@ -1,10 +1,19 @@
-# netlify.toml configuration file
-# This secures SPA routes and ensures client-side routing redirects to index.html instead of showing 404s.
+# Pre-rendered routes are served as files. Unknown routes receive a real 404.
 
 [[redirects]]
   from = "/*"
-  to = "/index.html"
-  status = 200
+  to = "/404.html"
+  status = 404
+
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/portfolio/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
 
 [[headers]]
   for = "/*"
