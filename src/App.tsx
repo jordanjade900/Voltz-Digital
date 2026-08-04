@@ -320,7 +320,7 @@ export default function App({ path }: AppProps) {
         <section id="home" className="hero-pitch">
           <div className="hero-pitch-shell">
             <div className="hero-pitch-copy">
-              <p className="hero-pitch-eyebrow fade-up">Custom web design for growth-focused businesses</p>
+              <p className="hero-pitch-eyebrow fade-up">Jamaican web studio · worldwide</p>
               <h1 className="hero-pitch-title fade-up">
                 Websites that turn <span>interest</span> into enquiries.
               </h1>
