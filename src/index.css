@@ -385,8 +385,7 @@ select:focus-visible {
 
 .container {
   max-width: 1400px;
-  margin-left: 0;
-  margin-right: auto;
+  margin-inline: auto;
 }
 
 .section-header {
@@ -3258,4 +3257,468 @@ textarea.form-control {
     padding-inline: 11px;
     font-size: 0.72rem;
   }
+}
+
+/* Hero proof strip */
+.hero-pitch-proof {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 26px;
+  margin-top: 26px;
+}
+
+.hero-pitch-proof span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.hero-pitch-proof svg {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+@media (max-width: 768px) {
+  .hero-pitch-proof {
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+/* Trust bar */
+.trust-bar {
+  padding: 50px 0;
+  border-top: 1px solid var(--border-color);
+  border-bottom: 1px solid var(--border-color);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.trust-bar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 28px;
+}
+
+.trust-bar-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.trust-bar-item svg {
+  color: var(--primary);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.trust-bar-item strong {
+  display: block;
+  font-size: 0.95rem;
+  margin-bottom: 4px;
+}
+
+.trust-bar-item p {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* Audit / lead-capture section */
+.audit-inquiry-form {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+/* Pricing reassurance line */
+.pricing-reassurance {
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-top: 30px;
+}
+
+.pricing-reassurance a {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ============================================
+   Hero — poster direction
+   Bold stacked type, one marked line, and a
+   physical "paper" client card against the dark
+   ground. The paper tone is the deliberate break
+   from an all-dark, all-cyan surface.
+   ============================================ */
+
+.hero-poster {
+  --paper: #efe9dc;
+  --paper-ink: #14120d;
+  position: relative;
+  isolation: isolate;
+}
+
+/* Halftone field — printed texture, not a glow */
+.hero-poster::before {
+  content: "";
+  position: absolute;
+  top: -4%;
+  right: -6%;
+  width: min(46vw, 560px);
+  aspect-ratio: 1;
+  background-image: radial-gradient(var(--primary) 1.5px, transparent 1.6px);
+  background-size: 15px 15px;
+  opacity: 0.16;
+  -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 68%);
+  mask-image: radial-gradient(circle, #000 0%, transparent 68%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+.hero-poster-inner {
+  width: min(100%, 1440px);
+  margin: 0 auto;
+}
+
+.hero-poster-shell {
+  display: block;
+}
+
+.hero-poster-copy {
+  min-width: 0;
+}
+
+.hero-poster-eyebrow {
+  margin: 0 0 clamp(18px, 2vw, 26px);
+  color: var(--primary);
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.hero-poster-title {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.08em;
+  font-size: clamp(2.9rem, 6.6vw, 5.6rem);
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+  color: #f7f9fa;
+}
+
+.hero-poster-line {
+  display: block;
+}
+
+/* The single bold moment on the page */
+.hero-poster-mark {
+  background: var(--primary);
+  color: #06181d;
+  padding: 0.04em 0.16em 0.1em;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.hero-poster-context {
+  max-width: 46ch;
+  margin: clamp(22px, 2.6vw, 34px) 0 0;
+  color: #c2cbd0;
+  font-size: clamp(1rem, 1.15vw, 1.13rem);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.hero-poster-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: clamp(28px, 3vw, 38px);
+}
+
+.hero-poster-primary,
+.hero-poster-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 54px;
+  padding: 0 26px;
+  font-size: 0.87rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  border: 2px solid transparent;
+  transition: transform 140ms ease, background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.hero-poster-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #06181d;
+}
+
+.hero-poster-primary:hover {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+
+.hero-poster-secondary {
+  color: var(--text-main);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.hero-poster-secondary:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.hero-poster-primary:active,
+.hero-poster-secondary:active {
+  transform: translateY(1px);
+}
+
+/* Facts rail */
+.hero-poster-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px clamp(28px, 4vw, 56px);
+  margin-top: clamp(38px, 4.5vw, 62px);
+  padding-top: clamp(20px, 2.4vw, 28px);
+  border-top: 1px solid var(--border-color);
+}
+
+.hero-poster-facts > div {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.hero-poster-facts svg {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+
+.hero-poster-facts strong {
+  color: var(--text-main);
+  font-weight: 650;
+}
+
+@media (max-width: 980px) {
+  .hero-poster-shell {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 40px;
+  }
+
+}
+
+@media (max-width: 560px) {
+  .hero-poster::before {
+    width: 68vw;
+    opacity: 0.12;
+  }
+
+  .hero-poster-title {
+    letter-spacing: -0.028em;
+  }
+
+  .hero-poster-primary,
+  .hero-poster-secondary {
+    width: 100%;
+    justify-content: center;
+    padding: 0 18px;
+  }
+
+  .hero-poster-facts {
+    gap: 12px;
+  }
+
+  .hero-poster-facts > div {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-poster-primary,
+  .hero-poster-secondary {
+    transition: none;
+  }
+}
+
+/* ============================================
+   Selected work — restrained editorial grid.
+   One overline, one title, one sector line.
+   The reel affordance stays out of the way
+   until hover (and is always shown on touch).
+   ============================================ */
+
+.work-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: clamp(30px, 3.2vw, 46px) clamp(20px, 2.4vw, 32px);
+}
+
+.work-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.work-media {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border-color);
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 180ms ease;
+}
+
+.work-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.work-media:hover {
+  border-color: rgba(86, 213, 235, 0.45);
+}
+
+.work-media:hover img {
+  transform: scale(1.03);
+}
+
+.work-play {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  background: rgba(6, 12, 14, 0.84);
+  color: var(--text-main);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.work-media:hover .work-play,
+.work-media:focus-visible .work-play {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.work-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.work-tag {
+  color: var(--primary);
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.work-meta h3 {
+  margin: 0;
+  font-size: 1.12rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.work-sector {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.work-case {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  color: var(--primary);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.work-case:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* No hover on touch — keep the reel cue visible */
+@media (hover: none) {
+  .work-play {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .work-media img,
+  .work-play {
+    transition: none;
+  }
+
+  .work-media:hover img {
+    transform: none;
+  }
+}
+
+/* Quote-only pricing tier */
+.pricing-card .pricing-price-custom {
+  font-size: 1.5rem;
+  letter-spacing: -0.01em;
+}
+
+/* Onboarding action header — icon sits with the heading */
+.onboarding-action-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.onboarding-only-action .client-onboarding-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  margin: 0;
+  color: var(--primary);
+  background: rgba(86, 213, 235, 0.08);
+  border: 1px solid rgba(86, 213, 235, 0.32);
+  border-radius: 10px;
+}
+
+.onboarding-action-head h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }

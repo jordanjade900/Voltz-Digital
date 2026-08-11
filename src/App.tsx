@@ -13,8 +13,8 @@ import {
   Check, 
   X, 
   Loader,
-  ChevronDown, 
-  ArrowRight, 
+  ChevronDown,
+  ArrowRight,
   ArrowUp,
   CreditCard,
   ExternalLink,
@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { initializeAnalytics, trackEvent, trackStandardEvent } from './lib/analytics';
 import StaticPage from './StaticPage';
+import LeadForm from './components/LeadForm';
 
 const Particles = lazy(() => import('./components/Particles'));
 
@@ -215,6 +216,20 @@ export default function App({ path }: AppProps) {
     }
   };
 
+  const handleAuditClick = (e: React.MouseEvent<HTMLAnchorElement>, source: string) => {
+    e.preventDefault();
+    trackStandardEvent('Contact', { source });
+    const element = document.getElementById('audit');
+    if (element) {
+      isAutoScrolling.current = true;
+      element.scrollIntoView({ behavior: 'smooth' });
+      if (autoScrollTimeout.current) window.clearTimeout(autoScrollTimeout.current);
+      autoScrollTimeout.current = window.setTimeout(() => {
+        isAutoScrolling.current = false;
+      }, 2000);
+    }
+  };
+
   const handleCheckout = (packageType: string) => {
     setSelectedPackageForAgreement(packageType);
     setAgreementChecked(packageType === 'Standalone'); // Standalone agreement preview doesn't require check to dismiss or read
@@ -317,46 +332,47 @@ export default function App({ path }: AppProps) {
 
       <main id="main-content">
         {/* Home Section */}
-        <section id="home" className="hero-pitch">
-          <div className="hero-pitch-shell">
-            <div className="hero-pitch-copy">
-              <p className="hero-pitch-eyebrow fade-up">Jamaican web studio · worldwide</p>
-              <h1 className="hero-pitch-title fade-up">
-                Websites that turn <span>interest</span> into enquiries.
-              </h1>
-              <p className="hero-pitch-context fade-up delay-1">
-                Jamaican-led strategy, design, and development for ambitious businesses worldwide—built to turn more visitors into qualified enquiries.
-              </p>
-              <div className="hero-pitch-actions fade-up delay-2">
-                <a href="/contact/" className="hero-pitch-primary" onClick={() => trackStandardEvent('Contact', { source: 'hero' })}>
-                  Request a free audit <ArrowRight size={19} strokeWidth={1.8} />
-                </a>
-                <a href="/portfolio/kingston-beta/" className="hero-pitch-secondary" onClick={() => trackStandardEvent('ViewContent', { source: 'hero', project: 'kingston_beta' })}>
-                  View client work <ExternalLink size={17} strokeWidth={1.8} />
-                </a>
+        <section id="home" className="hero-pitch hero-poster">
+          <div className="hero-poster-inner">
+            <div className="hero-poster-shell">
+              <div className="hero-poster-copy">
+                <p className="hero-poster-eyebrow fade-up">Jamaican web studio — worldwide</p>
+                <h1 className="hero-poster-title fade-up">
+                  <span className="hero-poster-line">Websites that</span>
+                  <span className="hero-poster-line hero-poster-mark">earn their keep</span>
+                </h1>
+                <p className="hero-poster-context fade-up delay-1">
+                  Strategy, design, and development for businesses that need their website to do more than exist.
+                </p>
+                <div className="hero-poster-actions fade-up delay-2">
+                  <a href="#audit" className="hero-poster-primary" onClick={(e) => handleAuditClick(e, 'hero')}>
+                    Get my free visibility snapshot <ArrowRight size={18} strokeWidth={2} />
+                  </a>
+                  <a href="#portfolio" className="hero-poster-secondary" onClick={(e) => handleNavClick(e, 'portfolio')}>
+                    View the work <ArrowRight size={16} strokeWidth={2} />
+                  </a>
+                </div>
               </div>
             </div>
 
-            <a className="hero-client-proof fade-up delay-2" href="/portfolio/kingston-beta/" aria-label="View the Kingston BETA website case study">
-              <figure className="hero-client-visual">
-                <img
-                  src="/portfolio/kingston-beta-poster.webp"
-                  alt="Kingston BETA website homepage displayed across a wide editorial layout"
-                  width="1920"
-                  height="1080"
-                  fetchPriority="high"
-                  decoding="async"
-                />
-              </figure>
-              <div className="hero-client-caption">
-                <div className="hero-client-heading">
-                  <span>Selected client</span>
-                  <strong>Kingston BETA</strong>
-                </div>
-                <p>Built for the Caribbean's longest-running tech event series and its 5,000+ member community.</p>
-                <span className="hero-client-link">View case study <ArrowRight size={17} strokeWidth={1.8} /></span>
-              </div>
-            </a>
+            <div className="hero-poster-facts fade-up delay-3">
+              <div><Bolt size={17} strokeWidth={1.9} /><span><strong>7–14 days</strong> to launch</span></div>
+              <div><ShieldCheck size={17} strokeWidth={1.9} /><span><strong>Fixed-price</strong> packages</span></div>
+              <div><Pen size={17} strokeWidth={1.9} /><span><strong>Custom-built</strong>, never templated</span></div>
+            </div>
+          </div>
+        </section>
+
+        {/* Free Visibility Snapshot / Lead Capture Section */}
+        <section id="audit" className="minimal-section audit-inquiry-section">
+          <div className="container">
+            <div className="section-header fade-up">
+              <h2>Get your free visibility snapshot</h2>
+              <p>Tell us about your business — with or without a website today — and we'll send back what's working, what's missing, and a clear recommendation.</p>
+            </div>
+            <div className="fade-up delay-1 audit-inquiry-form">
+              <LeadForm />
+            </div>
           </div>
         </section>
 
@@ -413,7 +429,7 @@ export default function App({ path }: AppProps) {
               
               <div className="how-it-works-steps">
                 {[
-                  { num: '01', title: 'Request an audit', desc: 'Tell us what the current website or social presence needs to accomplish.' },
+                  { num: '01', title: 'Request your snapshot', desc: 'Tell us what the current website or social presence needs to accomplish.' },
                   { num: '02', title: 'Choose the scope', desc: 'We recommend a package and confirm the pages, features, timeline, and responsibilities.' },
                   { num: '03', title: 'Confirm and onboard', desc: 'Review the agreement, complete secure checkout, then submit the Google onboarding form.' },
                   { num: '04', title: 'Build and launch', desc: 'Review focused milestones and launch in 7–14 days once content and approvals are ready.' }
@@ -446,6 +462,42 @@ export default function App({ path }: AppProps) {
           </div>
         </section>
 
+        {/* Trust Bar */}
+        <section className="trust-bar">
+          <div className="container">
+            <div className="trust-bar-grid">
+              <div className="trust-bar-item fade-up">
+                <ShieldCheck size={22} strokeWidth={1.6} />
+                <div>
+                  <strong>You own the final website</strong>
+                  <p>Full ownership of the finished site and custom assets once your project is complete.</p>
+                </div>
+              </div>
+              <div className="trust-bar-item fade-up delay-1">
+                <CreditCard size={22} strokeWidth={1.6} />
+                <div>
+                  <strong>Secure checkout via WHOP</strong>
+                  <p>Card, Apple Pay, and Google Pay accepted. Payment details are handled by the processor, not stored by us.</p>
+                </div>
+              </div>
+              <div className="trust-bar-item fade-up delay-2">
+                <Pen size={22} strokeWidth={1.6} />
+                <div>
+                  <strong>Direct with the studio</strong>
+                  <p>You work with the people building the site — no account managers, no handoffs.</p>
+                </div>
+              </div>
+              <div className="trust-bar-item fade-up delay-3">
+                <Bolt size={22} strokeWidth={1.6} />
+                <div>
+                  <strong>Fixed-price packages</strong>
+                  <p>The price you see is the price you pay — no surprise invoices after launch.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
         {/* Pricing Section */}
         <section id="pricing" className="minimal-section">
           <div className="container">
@@ -454,29 +506,39 @@ export default function App({ path }: AppProps) {
               <p>Choose a package, review the service terms, and select your secure payment option. Pricing in USD.</p>
             </div>
             <div className="grid grid-3">
-              {[
+              {([
                 { name: 'Bronze', price: '$600', desc: 'Perfect for small local businesses', features: ['Static Custom Design', 'Mobile Responsive', 'Basic SEO Setup', 'Contact Form'] },
-                { name: 'Silver', price: '$1000', desc: 'Great for growing companies', popular: true, features: ['Animated Custom Design', 'Advanced SEO Optimization', 'Performance Optimization', '1 Month FREE Maintenance'] },
-                { name: 'Gold', price: '$2500', desc: 'Full digital infrastructure', features: ['Advanced Motion Suite', 'Premium Infrastructure', 'Priority Technical Support', '2 Months FREE Maintenance'] }
-              ].map((p, i) => (
+                { name: 'Silver', price: '$1200', desc: 'Great for growing companies', popular: true, features: ['Animated Custom Design', 'Advanced SEO Optimization', 'Performance Optimization', 'Launch Support'] },
+                { name: 'Custom build', price: 'Scoped to you', custom: true, desc: 'E-commerce, booking systems, or a larger build', features: ['Priced after we scope it', 'Advanced Motion Suite', 'Premium Infrastructure', 'Priority Technical Support'] }
+              ] as { name: string; price: string; desc: string; features: string[]; popular?: boolean; custom?: boolean }[]).map((p, i) => (
                 <div key={i} className={`minimal-card pricing-card ${p.popular ? 'popular' : ''} fade-up delay-${i + 1}`}>
                   {p.popular && <div className="popular-badge">MOST POPULAR</div>}
                   <h3>{p.name}</h3>
                   <p>{p.desc}</p>
-                  <div className="pricing-price" style={p.popular ? { color: 'var(--primary)' } : {}}>{p.price}</div>
+                  <div className={`pricing-price ${p.custom ? 'pricing-price-custom' : ''}`} style={p.popular ? { color: 'var(--primary)' } : {}}>{p.price}</div>
                   <ul className="pricing-features">
                     {p.features.map((f, j) => (
                       <li key={j}><Check size={16} /> {f}</li>
                     ))}
                   </ul>
                   <div className="pricing-actions">
-                    <button onClick={() => handleCheckout(p.name)} className={p.popular ? "btn-primary-action btn-block" : "btn-outline btn-block"}>
-                      {p.name === 'Bronze' ? `Pay ${p.price}` : 'View payment options'}
-                    </button>
+                    {p.custom ? (
+                      <a href="#audit" className="btn-outline btn-block" onClick={(e) => handleAuditClick(e, 'pricing_custom')}>
+                        Tell us about the project
+                      </a>
+                    ) : (
+                      <button onClick={() => handleCheckout(p.name)} className={p.popular ? "btn-primary-action btn-block" : "btn-outline btn-block"}>
+                        {p.name === 'Bronze' ? `Pay ${p.price}` : `Get started with ${p.name}`}
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}
             </div>
+
+            <p className="pricing-reassurance fade-up delay-2">
+              Fixed-price packages · No long-term contracts · Not sure which fits? <a href="#audit" onClick={(e) => handleAuditClick(e, 'pricing')}>Get a free recommendation</a>
+            </p>
 
             {/* Comparison Table */}
             <div className="comparison-container fade-up delay-4">
@@ -488,7 +550,7 @@ export default function App({ path }: AppProps) {
                     <th>Feature</th>
                     <th>Bronze</th>
                     <th className="highlight-col">Silver</th>
-                    <th>Gold</th>
+                    <th>Custom build</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -498,8 +560,9 @@ export default function App({ path }: AppProps) {
                     { name: 'Performance Optimization', b: true, s: true, g: true },
                     { name: 'SEO Setup', b: 'Basic', s: 'Advanced', g: 'Premium' },
                     { name: 'Advanced Motion', b: false, s: false, g: true },
-                    { name: 'Free Maintenance', b: false, s: '1 Month', g: '2 Months' },
+                    { name: 'Launch Support', b: false, s: true, g: true },
                     { name: 'Priority Support', b: false, s: true, g: true },
+                    { name: 'Scope', b: 'Fixed', s: 'Fixed', g: 'Scoped with you' },
                   ].map((row, i) => (
                     <tr key={i}>
                       <td>{row.name}</td>
@@ -516,7 +579,7 @@ export default function App({ path }: AppProps) {
             <div className="maintenance-section fade-up delay-1">
               <div className="section-header" style={{ marginBottom: '50px' }}>
                 <h2 style={{ fontSize: '2rem' }}>Ongoing website care</h2>
-                <p>Continue after the included support period with the level of monitoring, updates, and reporting that fits your business.</p>
+                <p>Keep the website monitored, updated, and reported on after launch with the level of care that fits your business.</p>
               </div>
               <div className="grid grid-2" style={{ maxWidth: '900px', margin: '0 auto', gap: '30px' }}>
                 {[
@@ -553,12 +616,12 @@ export default function App({ path }: AppProps) {
                 maxWidth: '100%'
               }}>
                 <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', marginBottom: '15px' }}>
-                  <CreditCard size={18} style={{ display: 'inline', marginRight: '8px', verticalAlign: 'text-bottom' }} /> Secure checkout via <strong>WHOP</strong>. Cards and PayPal accepted.
+                  <CreditCard size={18} style={{ display: 'inline', marginRight: '8px', verticalAlign: 'text-bottom' }} /> Secure checkout via <strong>WHOP</strong>. Card, Apple Pay, and Google Pay accepted.
                 </p>
                 <div className="payment-methods">
-                  <span>Visa</span>
-                  <span>Mastercard</span>
-                  <span>PayPal</span>
+                  <span>Card</span>
+                  <span>Apple Pay</span>
+                  <span>Google Pay</span>
                 </div>
               </div>
             </div>
@@ -570,26 +633,22 @@ export default function App({ path }: AppProps) {
           <div className="container">
             <div className="section-header fade-up">
               <h2>Selected work</h2>
-              <p>Real client work first, followed by independent builds that show the range of our design and development approach.</p>
+              <p>Client work first, then independent builds that show the range of what we make.</p>
             </div>
 
-            <div className="grid grid-3 portfolio-grid">
-              {portfolioItems.map((item, idx) => (
-                <article
-                  key={item.id} 
-                  className={`portfolio-card fade-up delay-${(idx % 3) + 1} in-view`}
-                >
+            <div className="work-grid">
+              {portfolioItems.map((item) => (
+                <article key={item.id} className="work-card fade-up in-view">
                   <button
                     type="button"
-                    className="portfolio-img-wrapper"
+                    className="work-media"
                     onClick={() => { setSelectedVideo(item.videoUrl); trackStandardEvent('ViewContent', { project: item.title }); }}
-                    aria-label={`View ${item.title} project presentation`}
+                    aria-label={`Play the ${item.title} project reel`}
                   >
-                    <img 
-                      src={item.img} 
-                      alt={item.title} 
-                      className="portfolio-img" 
-                      referrerPolicy="no-referrer" 
+                    <img
+                      src={item.img}
+                      alt={item.title}
+                      referrerPolicy="no-referrer"
                       loading="lazy"
                       onError={(e) => {
                         const target = e.currentTarget;
@@ -607,20 +666,15 @@ export default function App({ path }: AppProps) {
                         }
                       }}
                     />
-                    <div className="portfolio-overlay">
-                      <Play size={40} />
-                      <span>View project reel</span>
-                    </div>
+                    <span className="work-play"><Play size={15} strokeWidth={2.2} /> Reel</span>
                   </button>
-                  <div className="portfolio-content">
-                    <div className="portfolio-label-row">
-                      <span className="portfolio-tag">{item.tag}</span>
-                      <span className="portfolio-sector">{item.sector}</span>
-                    </div>
+                  <div className="work-meta">
+                    <span className="work-tag">{item.tag}</span>
                     <h3>{item.title}</h3>
-                    <p>{item.desc}</p>
-                    <span className="portfolio-scope">{item.scope}</span>
-                    {item.caseStudyUrl && <a className="portfolio-case-link" href={item.caseStudyUrl}>Read the case study <ArrowRight size={16} /></a>}
+                    <span className="work-sector">{item.sector}</span>
+                    {item.caseStudyUrl && (
+                      <a className="work-case" href={item.caseStudyUrl}>Case study <ArrowRight size={14} strokeWidth={2.2} /></a>
+                    )}
                   </div>
                 </article>
               ))}
@@ -639,9 +693,9 @@ export default function App({ path }: AppProps) {
               {[
                 { q: 'How do I pay?', a: 'We use WHOP for secure online checkout, so payment details are handled by the payment provider rather than stored by Voltz Digital. Available methods are shown during checkout. Clients in specific regions can also ask about alternative payment arrangements.' },
                 { q: 'What is included in the website packages?', a: 'All packages include a custom-designed, mobile-responsive website, basic SEO optimization, and a contact form. Higher-tier packages include additional features like booking systems, advanced motion suites, and professional copywriting.' },
-                { q: 'Do you provide hosting and domain names?', a: 'Our Silver and Gold packages include 1 year of premium hosting. Domain names are typically purchased separately by the client to ensure full ownership, but we can assist you with the process.' },
+                { q: 'Do you provide hosting and domain names?', a: 'Hosting is included for as long as you stay on a maintenance plan — if the plan ends, so does the hosting, and we will help you move the site to your own account. Domain names are purchased separately by you so the domain stays in your name, but we can walk you through it.' },
                 { q: 'How long does it take to build a website?', a: 'Delivery times vary by package. The Bronze package takes about 5 days, Silver takes 7 days, and Gold takes 14 days. This timeline starts once we have received all necessary content and branding materials from you.' },
-                { q: 'What happens after the support period ends?', a: 'After the support or maintenance period included in your proposal, you can move to a monthly care plan or manage the website yourself. We will confirm the handover and ongoing responsibilities before launch.' }
+                { q: 'What happens after launch?', a: 'Once the website is live and launch support is complete, you can move to a monthly care plan or manage the website yourself. We will confirm the handover and ongoing responsibilities before launch.' }
               ].map((faq, i) => (
                 <div key={i} className="faq-item">
                   <button className="faq-question" onClick={(e) => {
@@ -677,12 +731,14 @@ export default function App({ path }: AppProps) {
             <div className="onboarding-only-panel fade-up">
               <div className="onboarding-only-copy">
                 <span className="eyebrow">Client onboarding</span>
-                <h2>Paid and ready to begin?</h2>
-                <p>Use the Google Form to send the business details, goals, content, and brand assets we need to start your project.</p>
+                <h2>Already paid? Start here.</h2>
+                <p>Send through your business details, goals, content, and brand assets, and we'll get straight into the build.</p>
               </div>
               <aside className="onboarding-only-action">
-                <div className="client-onboarding-icon"><LockKeyhole size={26} /></div>
-                <h3>Complete your project onboarding</h3>
+                <div className="onboarding-action-head">
+                  <span className="client-onboarding-icon"><LockKeyhole size={19} /></span>
+                  <h3>Secure onboarding form</h3>
+                </div>
                 <a
                   href={GOOGLE_ONBOARDING_URL}
                   target="_blank"
@@ -690,7 +746,7 @@ export default function App({ path }: AppProps) {
                   className="btn-primary-action btn-block"
                   onClick={() => trackEvent('OpenGoogleOnboarding', { source: 'contact_section' })}
                 >
-                  Open Google onboarding <ExternalLink size={17} />
+                  Open onboarding form <ExternalLink size={17} />
                 </a>
                 <p className="security-note">Never submit passwords, payment details, or access codes through the form. We’ll provide a secure transfer method if account access is required.</p>
                 <div className="direct-email">

@@ -80,7 +80,7 @@ export default function StaticPage({path}: StaticPageProps) {
             <div>
               <p className="static-eyebrow">A practical first step</p>
               <h2>Request the website audit.</h2>
-              <p>We review the current message, mobile experience, search structure, and enquiry path. Expect a reply within one business day.</p>
+              <p>We review the current message, mobile experience, search structure, and enquiry path, then send back a clear recommendation.</p>
             </div>
             <LeadForm />
           </section>

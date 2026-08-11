@@ -62,7 +62,7 @@ export default function LeadForm({ initialPackage = '' }: LeadFormProps) {
       <div className="lead-form-success" role="status">
         <div className="lead-form-success-icon"><Check size={24} /></div>
         <h3>Your project enquiry is in.</h3>
-        <p>We’ll review your details and reply within one business day.</p>
+        <p>We’ll review your details and get back to you shortly.</p>
         <button className="text-link" type="button" onClick={() => setSubmitState('idle')}>Send another enquiry</button>
       </div>
     );
@@ -135,7 +135,7 @@ export default function LeadForm({ initialPackage = '' }: LeadFormProps) {
       </label>
 
       <button className="btn-primary-action lead-form-submit" type="submit" disabled={submitState === 'submitting'}>
-        {submitState === 'submitting' ? 'Sending…' : 'Request my website audit'}
+        {submitState === 'submitting' ? 'Sending…' : 'Get my visibility snapshot'}
         {submitState === 'submitting' ? <Mail size={18} /> : <ArrowRight size={18} />}
       </button>
 

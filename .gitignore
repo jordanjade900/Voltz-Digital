@@ -6,3 +6,9 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Local tooling output (video transcripts, generated frames)
+output/
+
+# Machine-local agent permissions
+.claude/settings.local.json
