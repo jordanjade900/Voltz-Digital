@@ -3488,8 +3488,8 @@ textarea.form-control {
 
 /* Quote-only pricing tier */
 .pricing-card .pricing-price-custom {
-  font-size: 1.5rem;
-  letter-spacing: -0.01em;
+  font-size: clamp(2.75rem, 4vw, 3.5rem);
+  letter-spacing: -0.05em;
 }
 
 /* Onboarding action header — icon sits with the heading */

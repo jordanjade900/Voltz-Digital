@@ -6,6 +6,7 @@ Primary services:
 - First websites and strategic redesigns for Jamaican and Caribbean businesses
 - Responsive front-end development
 - E-commerce website design
+- Managed hosting for every website package
 - Technical SEO and AI-readable content foundations
 - Website maintenance and performance support
 

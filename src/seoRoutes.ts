@@ -53,7 +53,7 @@ export const seoRoutes: SeoRoute[] = [
         paragraphs: [
           'We shape the offer, proof, and next action before design begins.',
         ],
-        bullets: ['Offer clarity', 'Page planning', 'Responsive design', 'Lead capture'],
+        bullets: ['Offer clarity', 'Page planning', 'Responsive design', 'Lead capture', 'Managed hosting'],
       },
       {
         eyebrow: 'For real devices',
@@ -121,7 +121,7 @@ export const seoRoutes: SeoRoute[] = [
       {
         eyebrow: 'Clear ownership',
         title: 'Your accounts stay yours.',
-        paragraphs: ['You keep control of domains, hosting, analytics, and every critical account.'],
+        paragraphs: ['You keep control of domains, analytics, and critical accounts while we manage the hosting.'],
       },
     ],
   },

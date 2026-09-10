@@ -6,6 +6,7 @@ Conversion-focused agency website for Voltz Digital, a web design and developmen
 
 - Prospects start a project through the Netlify project-enquiry form.
 - Qualified prospects discuss a package before checkout.
+- Voltz Digital manages hosting for every website package.
 - Payments are processed through WHOP.
 - Confirmed clients complete the published Google onboarding form and upload brand assets there.
 - Passwords, payment details, and access codes are never collected through the website or onboarding form.

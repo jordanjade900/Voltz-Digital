@@ -371,7 +371,7 @@ export default function App({ path }: AppProps) {
 
             <div className="hero-poster-facts fade-up delay-3">
               <div><Bolt size={17} strokeWidth={1.9} /><span><strong>5–14 days</strong> for focused sites</span></div>
-              <div><ShieldCheck size={17} strokeWidth={1.9} /><span><strong>Fixed-price</strong> packages</span></div>
+              <div><ShieldCheck size={17} strokeWidth={1.9} /><span><strong>Managed hosting</strong> with every build</span></div>
               <div><Pen size={17} strokeWidth={1.9} /><span><strong>Custom-built</strong>, never templated</span></div>
             </div>
           </div>
@@ -490,8 +490,8 @@ export default function App({ path }: AppProps) {
               <div className="trust-bar-item fade-up delay-3">
                 <Bolt size={22} strokeWidth={1.6} />
                 <div>
-                  <strong>Fixed-price packages</strong>
-                  <p>The price you see is the price you pay — no surprise invoices after launch.</p>
+                  <strong>Clear starting prices</strong>
+                  <p>Bronze and Silver are fixed. Custom builds start at $2,500 and are scoped with you.</p>
                 </div>
               </div>
             </div>
@@ -563,9 +563,9 @@ export default function App({ path }: AppProps) {
             </div>
             <div className="grid grid-3">
               {([
-                { name: 'Bronze', price: '$600', desc: 'A focused first website for a small business', features: ['3–5 custom-designed pages', 'Mobile-responsive build', 'Foundational on-page SEO', 'Enquiry form and one revision round', 'Typical delivery: 5–10 business days'] },
-                { name: 'Silver', price: '$1,200', desc: 'More depth for a growing service business', popular: true, features: ['5–8 custom-designed pages', 'Purposeful motion and interactions', 'Expanded search foundations', 'Performance optimisation and two revision rounds', 'Typical delivery: 7–14 business days'] },
-                { name: 'Custom build', price: 'Scoped to you', custom: true, desc: 'E-commerce, booking systems, or a larger build', features: ['Priced after we scope it', 'Advanced integrations or commerce', 'Conversion and content support', 'Timeline confirmed before work begins'] }
+                { name: 'Bronze', price: '$600', desc: 'A complete three-page website for a small business', features: ['3 custom-designed pages', 'Managed hosting', 'Mobile-responsive build', 'Foundational on-page SEO', 'Enquiry form and one revision round', 'Typical delivery: 5–10 business days'] },
+                { name: 'Silver', price: '$1,200', desc: 'A larger website for a growing service business', popular: true, features: ['5–8 custom-designed pages', 'Managed hosting', 'Purposeful motion and interactions', 'Expanded search foundations', 'Performance optimisation and two revision rounds', 'Typical delivery: 7–14 business days'] },
+                { name: 'Custom builds', price: '$2,500+', custom: true, desc: 'Flexible scope for e-commerce, booking systems, and advanced websites', features: ['Starting at $2,500', 'Managed hosting', 'Scope designed around the business', 'Advanced integrations or commerce', 'Timeline and revisions confirmed before work begins'] }
               ] as { name: string; price: string; desc: string; features: string[]; popular?: boolean; custom?: boolean }[]).map((p, i) => (
                 <div key={i} className={`minimal-card pricing-card ${p.popular ? 'popular' : ''} fade-up delay-${i + 1}`}>
                   {p.popular && <div className="popular-badge">MOST POPULAR</div>}
@@ -593,7 +593,7 @@ export default function App({ path }: AppProps) {
             </div>
 
             <p className="pricing-reassurance fade-up delay-2">
-              Fixed-price packages · No long-term contracts · Not sure which fits? <a href="/contact/" onClick={() => trackStandardEvent('Contact', { source: 'pricing' })}>Ask us which package fits</a>
+              Managed hosting with every build · Bronze and Silver are fixed · <a href="/contact/" onClick={() => trackStandardEvent('Contact', { source: 'pricing' })}>Ask us which package fits</a>
             </p>
 
             {/* Maintenance Pricing */}
@@ -660,10 +660,10 @@ export default function App({ path }: AppProps) {
               {[
                 { q: 'Do I need to have a website already?', a: 'No. We build first websites for businesses starting from a social profile, a marketplace page, or no online presence at all. We also redesign existing websites when there is something useful to retain or improve.' },
                 { q: 'How do I pay?', a: 'We use WHOP for secure online checkout, so payment details are handled by the payment provider rather than stored by Voltz Digital. Available methods are shown during checkout. Clients in specific regions can also ask about alternative payment arrangements.' },
-                { q: 'What is included in the website packages?', a: 'Every package includes a custom-designed, mobile-responsive website, search-ready foundations, and a clear enquiry path. Bronze covers 3–5 pages, Silver covers 5–8 pages with more motion and optimisation, and custom builds cover larger sites, stores, or advanced integrations.' },
-                { q: 'Do you provide hosting and domain names?', a: 'Hosting is included only when your active maintenance plan expressly includes it. If that plan ends, we provide a handover and help move the website to an account you control. You purchase the domain in your own name, and we can guide you through setup.' },
+                { q: 'What is included in the website packages?', a: 'Every package includes custom design, mobile responsiveness, managed hosting, search-ready foundations, and a clear enquiry path. Bronze is exactly 3 pages, Silver covers 5–8 pages, and custom builds start at $2,500 for larger sites, stores, or advanced integrations.' },
+                { q: 'Do you provide hosting and domain names?', a: 'Yes. We manage hosting for every website package. Your domain is purchased in your name so you retain ownership, and we can guide you through setup.' },
                 { q: 'How long does it take to build a website?', a: 'Most Bronze and Silver websites take 5–14 business days. Custom builds receive a timeline after the final scope is confirmed. The clock starts after payment, onboarding, and the required content and branding materials are received.' },
-                { q: 'What happens after launch?', a: 'Once the website is live and launch support is complete, you can move to a monthly care plan or manage the website yourself. We will confirm the handover and ongoing responsibilities before launch.' }
+                { q: 'What happens after launch?', a: 'After launch, we continue to manage hosting for your website. Monthly care plans add backups, updates, monitoring, performance reviews, and priority support.' }
               ].map((faq, i) => (
                 <article key={i}>
                   <h3>{faq.q}</h3>
@@ -957,11 +957,12 @@ export default function App({ path }: AppProps) {
                 <div>
                   <h5 style={{ color: '#fff', fontWeight: 600, fontSize: '1.1rem', marginBottom: '8px' }}>DOMAINS, HOSTING, AND THIRD-PARTY SERVICES</h5>
                   <p>The Client is responsible for keeping domain registration, email, software licences, and third-party subscriptions in accounts the Client owns or controls.</p>
-                  <p style={{ marginTop: '8px', fontWeight: 500 }}>Hosting responsibility depends on the selected service:</p>
+                  <p style={{ marginTop: '8px', fontWeight: 500 }}>Voltz Digital manages hosting for every Bronze, Silver, and Custom build package:</p>
                   <ul style={{ listStyleType: 'disc', paddingLeft: '20px', marginTop: '4px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    <li>Hosting is included only when the selected maintenance package or written proposal expressly says it is included.</li>
-                    <li>Otherwise, the Client is responsible for hosting fees and the hosting account.</li>
-                    <li>If an included-hosting plan ends, Voltz Digital will provide a website handover and reasonable migration assistance so the Client can move to an account it controls.</li>
+                    <li>Voltz Digital handles hosting setup, deployment, and ongoing hosting management.</li>
+                    <li>Any applicable hosting terms, fees, access, and service limits are confirmed in the selected package or written proposal.</li>
+                    <li>Monthly maintenance plans cover updates, backups, monitoring, performance reviews, and support separately from hosting management.</li>
+                    <li>If hosting service ends, Voltz Digital will provide a website handover and reasonable migration assistance so the Client can move to an account it controls.</li>
                   </ul>
                   <p style={{ marginTop: '8px' }}>Voltz Digital may assist with setup but does not assume ownership of the Client's domain or third-party accounts.</p>
                 </div>
@@ -973,7 +974,7 @@ export default function App({ path }: AppProps) {
                   <p style={{ marginTop: '8px', fontWeight: 500 }}>If maintenance is cancelled:</p>
                   <ul style={{ listStyleType: 'disc', paddingLeft: '20px', marginTop: '4px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
                     <li>The Client retains ownership of the website.</li>
-                    <li>If hosting was included, the Client must move the website to its own hosting arrangement; Voltz Digital will provide reasonable handover assistance.</li>
+                    <li>If hosting service also ends, the Client must move the website to its own hosting arrangement; Voltz Digital will provide reasonable handover assistance.</li>
                     <li>Voltz Digital\'s maintenance obligations cease.</li>
                   </ul>
                 </div>
