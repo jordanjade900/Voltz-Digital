@@ -4,7 +4,7 @@ Conversion-focused agency website for Voltz Digital, a web design and developmen
 
 ## Current funnel
 
-- Prospects request a website audit through the Netlify project-enquiry form.
+- Prospects start a project through the Netlify project-enquiry form.
 - Qualified prospects discuss a package before checkout.
 - Payments are processed through WHOP.
 - Confirmed clients complete the published Google onboarding form and upload brand assets there.

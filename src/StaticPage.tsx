@@ -1,5 +1,5 @@
-import React from 'react';
-import {ArrowRight, ExternalLink, Mail} from 'lucide-react';
+import React, {useEffect, useState} from 'react';
+import {ArrowRight, ExternalLink, Mail, Menu, X} from 'lucide-react';
 import LeadForm from './components/LeadForm';
 import {getSeoRoute} from './seoRoutes';
 
@@ -8,14 +8,47 @@ type StaticPageProps = {
 };
 
 const routeLinks = [
+  {href: '/', label: 'Home'},
   {href: '/web-design-jamaica/', label: 'Web design'},
   {href: '/seo-aio-websites/', label: 'SEO + AIO'},
-  {href: '/portfolio/kingston-beta/', label: 'Kingston BETA'},
+  {href: '/#portfolio', label: 'Work'},
+  {href: '/#pricing', label: 'Pricing'},
   {href: '/about/', label: 'About'},
+];
+
+const exploreLinks = [
+  {href: '/web-design-jamaica/', label: 'Web design', description: 'First websites and focused rebuilds'},
+  {href: '/ecommerce-web-design-jamaica/', label: 'E-commerce', description: 'Stores built around real buying decisions'},
+  {href: '/website-maintenance-jamaica/', label: 'Maintenance', description: 'Updates, backups, and practical support'},
+  {href: '/portfolio/kingston-beta/', label: 'Client work', description: 'See the Kingston BETA case study'},
 ];
 
 export default function StaticPage({path}: StaticPageProps) {
   const route = getSeoRoute(path);
+  const [isNavigationOpen, setIsNavigationOpen] = useState(false);
+  const heroMedia = route.kind === 'about' || route.kind === 'contact'
+    ? {
+        src: '/assets/voltz-about-studio-v1.webp',
+        alt: 'Designer arranging website layouts at a dark studio desk',
+      }
+    : route.kind === 'case-study' && route.image
+      ? {
+          src: route.image,
+          alt: 'Kingston BETA website project preview',
+        }
+      : {
+          src: '/assets/voltz-service-studio-v1.webp',
+          alt: 'Laptop and phone showing interface layouts on a dark studio desk',
+        };
+
+  useEffect(() => {
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsNavigationOpen(false);
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, []);
+
   return (
     <div className={`static-page-shell static-page-${route.kind}`}>
       <a className="skip-link" href="#page-content">Skip to main content</a>
@@ -23,15 +56,24 @@ export default function StaticPage({path}: StaticPageProps) {
         <a className="static-brand-logo" href="/" aria-label="Voltz Digital home">
           <img src="/assets/voltz-logo.png" alt="Voltz Digital" width="668" height="374" />
         </a>
-        <nav aria-label="Primary navigation">
-          {routeLinks.map((link) => <a key={link.href} href={link.href}>{link.label}</a>)}
-          <a className="static-header-cta" href="/contact/">Request an audit</a>
+        <button
+          type="button"
+          className="static-nav-toggle"
+          aria-label={isNavigationOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-expanded={isNavigationOpen}
+          aria-controls="static-navigation"
+          onClick={() => setIsNavigationOpen((open) => !open)}
+        >
+          {isNavigationOpen ? <X size={20} /> : <Menu size={20} />}
+        </button>
+        <nav id="static-navigation" className={isNavigationOpen ? 'is-open' : ''} aria-label="Primary navigation">
+          {routeLinks.map((link) => <a key={link.href} href={link.href} aria-current={link.href === route.path ? 'page' : undefined}>{link.label}</a>)}
+          <a className="static-header-cta" href="/contact/">Start a project</a>
         </nav>
       </header>
 
       <main id="page-content">
         <section className="static-hero">
-          <div className="static-hero-index" aria-hidden="true">VD / {String(Math.max(1, routeLinks.findIndex((item) => item.href === route.path) + 1)).padStart(2, '0')}</div>
           <div className="static-hero-copy">
             <p className="static-eyebrow">{route.eyebrow}</p>
             <h1>{route.heading}</h1>
@@ -43,12 +85,15 @@ export default function StaticPage({path}: StaticPageProps) {
                 <a className="static-text-link" href="mailto:info@voltzdigitalja.com"><Mail size={18} /> info@voltzdigitalja.com</a>
               ) : (
                 <>
-                  <a className="static-primary" href="/contact/">Discuss your website <ArrowRight size={19} /></a>
+                  <a className="static-primary" href="/contact/">Start a project <ArrowRight size={19} /></a>
                   {route.externalUrl && <a className="static-text-link" href={route.externalUrl} target="_blank" rel="noopener noreferrer">Visit the live website <ExternalLink size={17} /></a>}
                 </>
               )}
             </div>
           </div>
+          <figure className="static-hero-media">
+            <img src={heroMedia.src} alt={heroMedia.alt} width="1200" height="1500" fetchPriority="high" decoding="async" />
+          </figure>
         </section>
 
         {route.image && (
@@ -59,11 +104,11 @@ export default function StaticPage({path}: StaticPageProps) {
           </section>
         )}
 
-        {route.sections.map((section, index) => (
-          <section className="static-content-section" key={section.title}>
-            <div className="static-section-number">{String(index + 1).padStart(2, '0')}</div>
-            <div className="static-section-copy">
-              <p className="static-eyebrow">{section.eyebrow}</p>
+        {route.sections.length > 0 && (
+          <section className="static-story" aria-label={`${route.eyebrow} overview`}>
+            <div className={`static-story-grid static-story-grid-${route.sections.length}`}>
+              {route.sections.map((section) => (
+                <article className={`static-story-card${section.bullets ? ' has-bullets' : ''}`} key={section.title}>
               <h2>{section.title}</h2>
               {section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
               {section.bullets && (
@@ -71,16 +116,17 @@ export default function StaticPage({path}: StaticPageProps) {
                   {section.bullets.map((bullet) => <li key={bullet}>{bullet}</li>)}
                 </ul>
               )}
+                </article>
+              ))}
             </div>
           </section>
-        ))}
+        )}
 
         {route.kind === 'contact' && (
           <section className="static-form-section">
             <div>
-              <p className="static-eyebrow">A practical first step</p>
-              <h2>Request the website audit.</h2>
-              <p>We review the current message, mobile experience, search structure, and enquiry path, then send back a clear recommendation.</p>
+              <h2>Start with the essentials.</h2>
+              <p>Share the goal, your current setup, and the package you are considering.</p>
             </div>
             <LeadForm />
           </section>
@@ -89,8 +135,7 @@ export default function StaticPage({path}: StaticPageProps) {
         {route.faqs && route.faqs.length > 0 && (
           <section className="static-faq-section">
             <div>
-              <p className="static-eyebrow">Common questions</p>
-              <h2>Before we begin.</h2>
+              <h2>Quick answers.</h2>
             </div>
             <div className="static-faq-list">
               {route.faqs.map((faq) => (
@@ -105,23 +150,31 @@ export default function StaticPage({path}: StaticPageProps) {
 
         {route.kind !== 'contact' && route.kind !== 'not-found' && (
           <section className="static-cta">
-            <p className="static-eyebrow">Your next website can work harder</p>
-            <h2>Bring us the business problem. We will shape the digital response.</h2>
-            <a className="static-primary static-primary-light" href="/contact/">Request a website audit <ArrowRight size={19} /></a>
+            <h2>Ready to build it?</h2>
+            <a className="static-primary static-primary-light" href="/contact/">Start a project <ArrowRight size={19} /></a>
           </section>
         )}
 
-        <section className="static-route-grid" aria-label="Explore Voltz Digital">
-          <a href="/web-design-jamaica/"><span>01</span> Web design Jamaica <ArrowRight size={18} /></a>
-          <a href="/ecommerce-web-design-jamaica/"><span>02</span> E-commerce <ArrowRight size={18} /></a>
-          <a href="/website-maintenance-jamaica/"><span>03</span> Maintenance <ArrowRight size={18} /></a>
-          <a href="/portfolio/kingston-beta/"><span>04</span> Real client work <ArrowRight size={18} /></a>
+        <section className="static-explore" aria-label="Explore Voltz Digital">
+          <header>
+            <h2>Explore more</h2>
+            <p>Services, support, and proof of work.</p>
+          </header>
+          <div className="static-route-grid">
+            {exploreLinks.map((link) => (
+              <a key={link.href} href={link.href}>
+                <strong>{link.label}</strong>
+                <span>{link.description}</span>
+                <ArrowRight size={19} />
+              </a>
+            ))}
+          </div>
         </section>
       </main>
 
       <footer className="static-footer">
         <a className="static-brand-logo" href="/" aria-label="Voltz Digital home"><img src="/assets/voltz-logo.png" alt="Voltz Digital" width="668" height="374" loading="lazy" /></a>
-        <p>Independent web design and development studio in Kingston, Jamaica.</p>
+        <p>Web design from Kingston, Jamaica.</p>
         <div>
           <a href="mailto:info@voltzdigitalja.com">info@voltzdigitalja.com</a>
           <a href="/privacy.html">Privacy</a>

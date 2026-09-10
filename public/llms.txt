@@ -1,9 +1,9 @@
 # Voltz Digital
 
-Voltz Digital is an independent web design and development studio based in Kingston, Jamaica.
+Voltz Digital is an independent web design and development studio based in Kingston, Jamaica. The studio builds first websites for businesses with no current site and redesigns existing websites that need to work better.
 
 Primary services:
-- Custom web design for Jamaican and Caribbean businesses
+- First websites and strategic redesigns for Jamaican and Caribbean businesses
 - Responsive front-end development
 - E-commerce website design
 - Technical SEO and AI-readable content foundations

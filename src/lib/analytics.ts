@@ -9,6 +9,28 @@ declare global {
 
 const metaPixelId = (import.meta.env.VITE_META_PIXEL_ID || '').trim();
 const gaMeasurementId = (import.meta.env.VITE_GA_MEASUREMENT_ID || '').trim();
+const ANALYTICS_CONSENT_KEY = 'voltz-analytics-consent';
+
+export type AnalyticsConsent = 'granted' | 'denied' | null;
+
+export function getAnalyticsConsent(): AnalyticsConsent {
+  if (typeof window === 'undefined') return null;
+
+  try {
+    const storedConsent = window.localStorage.getItem(ANALYTICS_CONSENT_KEY);
+    return storedConsent === 'granted' || storedConsent === 'denied' ? storedConsent : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setAnalyticsConsent(consent: Exclude<AnalyticsConsent, null>) {
+  try {
+    window.localStorage.setItem(ANALYTICS_CONSENT_KEY, consent);
+  } catch {
+    // Browsers can block storage. The in-memory preference still applies for this visit.
+  }
+}
 
 function injectScript(src: string, id: string) {
   if (document.getElementById(id)) return;
@@ -20,6 +42,8 @@ function injectScript(src: string, id: string) {
 }
 
 export function initializeAnalytics() {
+  if (typeof window === 'undefined' || getAnalyticsConsent() !== 'granted') return;
+
   if (metaPixelId && !window.fbq) {
     const fbq = (...args: unknown[]) => {
       (fbq as typeof fbq & { queue?: unknown[][] }).queue ||= [];

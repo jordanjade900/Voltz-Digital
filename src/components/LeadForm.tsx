@@ -97,18 +97,18 @@ export default function LeadForm({ initialPackage = '' }: LeadFormProps) {
           <input name="business" type="text" autoComplete="organization" required placeholder="Your business" />
         </label>
         <label>
-          <span>Current website or Instagram</span>
-          <input name="website" type="text" inputMode="url" placeholder="https://" />
+          <span>Website or social profile (optional)</span>
+          <input name="website" type="text" inputMode="url" placeholder="Add a link if you have one" />
         </label>
         <label>
           <span>Package you’re considering</span>
           <select name="package" value={selectedPackage} onChange={(event) => setSelectedPackage(event.target.value)}>
             <option value="">Recommend one for me</option>
-            <option value="Bronze">Bronze — $600</option>
-            <option value="Silver">Silver — $1,200</option>
-            <option value="Custom build">Custom build — scoped to you</option>
-            <option value="Pulse">Pulse maintenance — $99/month</option>
-            <option value="Supercharge">Supercharge maintenance — $169/month</option>
+            <option value="Bronze">Bronze - $600</option>
+            <option value="Silver">Silver - $1,200</option>
+            <option value="Custom build">Custom build - scoped to you</option>
+            <option value="Pulse">Pulse maintenance - $99/month</option>
+            <option value="Supercharge">Supercharge maintenance - $169/month</option>
           </select>
         </label>
         <label>
@@ -116,8 +116,8 @@ export default function LeadForm({ initialPackage = '' }: LeadFormProps) {
           <select name="budget" defaultValue="">
             <option value="" disabled>Select a range</option>
             <option value="Under $600">Under $600</option>
-            <option value="$600–$1,000">$600–$1,000</option>
-            <option value="$1,000–$2,500">$1,000–$2,500</option>
+            <option value="$600–$1,000">$600-$1,000</option>
+            <option value="$1,000–$2,500">$1,000-$2,500</option>
             <option value="$2,500+">$2,500+</option>
             <option value="Not sure">Not sure yet</option>
           </select>
@@ -135,7 +135,7 @@ export default function LeadForm({ initialPackage = '' }: LeadFormProps) {
       </label>
 
       <button className="btn-primary-action lead-form-submit" type="submit" disabled={submitState === 'submitting'}>
-        {submitState === 'submitting' ? 'Sending…' : 'Get my visibility snapshot'}
+        {submitState === 'submitting' ? 'Sending…' : 'Send project enquiry'}
         {submitState === 'submitting' ? <Mail size={18} /> : <ArrowRight size={18} />}
       </button>
 

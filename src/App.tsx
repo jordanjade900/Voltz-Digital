@@ -1,30 +1,29 @@
-import React, { useEffect, useRef, useState, lazy, Suspense } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { 
-  Home, 
-  Briefcase, 
   Bolt, 
   Mail, 
   Play, 
-  Target, 
   ShieldCheck, 
   Pen, 
-  TrendingUp, 
-  Star, 
   Check, 
   X, 
   Loader,
-  ChevronDown,
   ArrowRight,
   ArrowUp,
   CreditCard,
   ExternalLink,
-  LockKeyhole
+  LockKeyhole,
+  Menu
 } from 'lucide-react';
-import { initializeAnalytics, trackEvent, trackStandardEvent } from './lib/analytics';
+import {
+  getAnalyticsConsent,
+  initializeAnalytics,
+  setAnalyticsConsent,
+  trackEvent,
+  trackStandardEvent,
+  type AnalyticsConsent,
+} from './lib/analytics';
 import StaticPage from './StaticPage';
-import LeadForm from './components/LeadForm';
-
-const Particles = lazy(() => import('./components/Particles'));
 
 const GOOGLE_ONBOARDING_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdMGJzZIfm-zK4zj8vAawX2bhTaNkctbX2U-OoirKh95U5DjA/viewform?usp=publish-editor';
 
@@ -42,28 +41,30 @@ type PortfolioItem = {
   img: string;
   desc: string;
   caseStudyUrl?: string;
+  liveUrl?: string;
 };
 
 export default function App({ path }: AppProps) {
   const requestedPath = path || (typeof window !== 'undefined' ? window.location.pathname : '/');
   const [activeSection, setActiveSection] = useState('home');
-  const [isNavVisible, setIsNavVisible] = useState(false);
   const [scrollY, setScrollY] = useState(0);
   const [selectedVideo, setSelectedVideo] = useState<string | null>(null);
   const [isVideoLoading, setIsVideoLoading] = useState(true);
-  const [isMobile, setIsMobile] = useState(false);
-  const [clientReady, setClientReady] = useState(false);
   const [selectedPackageForAgreement, setSelectedPackageForAgreement] = useState<string | null>(null);
   const [agreementChecked, setAgreementChecked] = useState(false);
-  const navIndicatorRef = useRef<HTMLDivElement>(null);
-  const navRef = useRef<HTMLElement>(null);
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
+  const [analyticsConsent, setAnalyticsConsentState] = useState<AnalyticsConsent>(null);
   const isAutoScrolling = useRef(false);
   const autoScrollTimeout = useRef<number | null>(null);
+  const videoDialogRef = useRef<HTMLDivElement>(null);
+  const videoCloseRef = useRef<HTMLButtonElement>(null);
+  const agreementDialogRef = useRef<HTMLDivElement>(null);
+  const agreementCloseRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
-    initializeAnalytics();
-    setClientReady(true);
-    setIsMobile(window.innerWidth <= 768);
+    const storedConsent = getAnalyticsConsent();
+    setAnalyticsConsentState(storedConsent);
+    if (storedConsent === 'granted') initializeAnalytics();
   }, []);
 
   // Scroll-based Reveal Animations for Fade-up Elements
@@ -143,31 +144,11 @@ export default function App({ path }: AppProps) {
       }
     };
 
-    const handleResize = () => {
-      setIsMobile(window.innerWidth <= 768);
-    };
-
-    // Handle escape key for modals
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setSelectedVideo(null);
-      }
-    };
-
     window.addEventListener('scroll', handleScroll);
-    window.addEventListener('resize', handleResize);
-    window.addEventListener('keydown', handleKeyDown);
-
-    // Initial nav visibility
-    setTimeout(() => {
-      setIsNavVisible(true);
-    }, 500);
 
     return () => {
       sectionObserver.disconnect();
       window.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('resize', handleResize);
-      window.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
 
@@ -178,31 +159,63 @@ export default function App({ path }: AppProps) {
     }
   }, [selectedVideo]);
 
-  // Nav Indicator Logic - Separated to ensure it runs whenever activeSection changes
   useEffect(() => {
-    const updateIndicator = () => {
-      const activeLink = document.querySelector(`.floating-nav a[href="#${activeSection}"]`) as HTMLElement;
-      if (activeLink && navIndicatorRef.current) {
-        navIndicatorRef.current.style.width = `${activeLink.offsetWidth}px`;
-        navIndicatorRef.current.style.left = `${activeLink.offsetLeft}px`;
+    const modalOpen = Boolean(selectedVideo || selectedPackageForAgreement);
+    if (!modalOpen) return;
+
+    const dialog = selectedPackageForAgreement ? agreementDialogRef.current : videoDialogRef.current;
+    const closeButton = selectedPackageForAgreement ? agreementCloseRef.current : videoCloseRef.current;
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previousOverflow = document.body.style.overflow;
+    const backgroundElements = document.querySelectorAll<HTMLElement>('[data-modal-background]');
+
+    document.body.style.overflow = 'hidden';
+    backgroundElements.forEach((element) => { element.inert = true; });
+    const focusFrame = window.requestAnimationFrame(() => (closeButton || dialog)?.focus());
+
+    const handleModalKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        if (selectedPackageForAgreement) setSelectedPackageForAgreement(null);
+        else setSelectedVideo(null);
+        return;
+      }
+
+      if (event.key !== 'Tab' || !dialog) return;
+      const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )).filter((element) => !element.hasAttribute('hidden'));
+
+      if (focusable.length === 0) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
       }
     };
-    
-    // Use requestAnimationFrame to ensure DOM is updated
-    requestAnimationFrame(updateIndicator);
-    
-    // Also update after fonts are ready
-    if (document.fonts) {
-      document.fonts.ready.then(updateIndicator);
-    }
-    
-    // Fallback delay to ensure it catches late CSS loads
-    const tm = setTimeout(updateIndicator, 300);
-    return () => clearTimeout(tm);
-  }, [activeSection, isMobile]);
+
+    document.addEventListener('keydown', handleModalKeyDown);
+    return () => {
+      window.cancelAnimationFrame(focusFrame);
+      document.removeEventListener('keydown', handleModalKeyDown);
+      document.body.style.overflow = previousOverflow;
+      backgroundElements.forEach((element) => { element.inert = false; });
+      previouslyFocused?.focus();
+    };
+  }, [selectedPackageForAgreement, selectedVideo]);
 
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, sectionId: string) => {
     e.preventDefault();
+    setIsMobileNavOpen(false);
     const element = document.getElementById(sectionId);
     if (element) {
       isAutoScrolling.current = true;
@@ -216,18 +229,10 @@ export default function App({ path }: AppProps) {
     }
   };
 
-  const handleAuditClick = (e: React.MouseEvent<HTMLAnchorElement>, source: string) => {
-    e.preventDefault();
-    trackStandardEvent('Contact', { source });
-    const element = document.getElementById('audit');
-    if (element) {
-      isAutoScrolling.current = true;
-      element.scrollIntoView({ behavior: 'smooth' });
-      if (autoScrollTimeout.current) window.clearTimeout(autoScrollTimeout.current);
-      autoScrollTimeout.current = window.setTimeout(() => {
-        isAutoScrolling.current = false;
-      }, 2000);
-    }
+  const chooseAnalyticsConsent = (consent: Exclude<AnalyticsConsent, null>) => {
+    setAnalyticsConsent(consent);
+    setAnalyticsConsentState(consent);
+    if (consent === 'granted') initializeAnalytics();
   };
 
   const handleCheckout = (packageType: string) => {
@@ -243,11 +248,6 @@ export default function App({ path }: AppProps) {
         split1: 'https://whop.com/checkout/plan_5bICcD2lWA2wc',
         split2: 'https://whop.com/checkout/plan_VcaUz3IftEDXT'
       },
-      'Gold': { 
-        upfront: 'https://whop.com/checkout/plan_UN9zDYrXtPQsp',
-        split1: 'https://whop.com/checkout/plan_1vUkJJvzi1BFn',
-        split2: 'https://whop.com/checkout/plan_AJ6jj0aAhx3hy'
-      },
       'Pulse': { upfront: 'https://whop.com/checkout/plan_JOjIYmrTrTHkE' },
       'Supercharge': { upfront: 'https://whop.com/checkout/plan_pP9bDrydl30dS' }
     };
@@ -261,6 +261,17 @@ export default function App({ path }: AppProps) {
   };
 
   const portfolioItems: PortfolioItem[] = [
+    {
+      id: 7,
+      tag: 'Client launch',
+      sector: 'Digital art e-commerce',
+      title: 'ROOMFIELD',
+      scope: 'Strategy · Editorial commerce · Responsive development',
+      videoUrl: '/portfolio/roomfield-showcase-v1.mp4',
+      img: '/portfolio/roomfield/hero.webp',
+      desc: 'An editorial storefront for printable art collections, pairing an atmospheric visual world with clear guidance from file to finished room.',
+      liveUrl: 'https://room-field.com/',
+    },
     {
       id: 0,
       tag: 'Client launch',
@@ -280,57 +291,60 @@ export default function App({ path }: AppProps) {
     { id: 6, tag: 'Independent build', sector: 'Craft & culture', title: 'Bushido', scope: 'Editorial commerce · Brand storytelling', videoUrl: 'https://res.cloudinary.com/dad155oxi/video/upload/f_auto,q_auto,vc_auto/v1776847518/BUSHIDO_FINAL_rjxvm4.mov', img: 'https://res.cloudinary.com/dad155oxi/image/upload/f_auto,q_auto,w_600/v1776846762/WhatsApp_Image_2026-04-22_at_3.31.51_AM_wsjvkk.jpg', desc: 'A story-driven experience that presents traditional craftsmanship with the authority of a specialist brand.' }
   ];
 
+  const analyticsConsentNotice = analyticsConsent === null ? (
+    <aside className="analytics-consent" aria-label="Analytics preferences" data-modal-background>
+      <div>
+        <strong>Your privacy, your choice</strong>
+        <p>We use optional analytics to understand which pages help visitors. Nothing loads unless you allow it. <a href="/privacy.html">Privacy details</a></p>
+      </div>
+      <div className="analytics-consent-actions">
+        <button type="button" className="analytics-decline" onClick={() => chooseAnalyticsConsent('denied')}>Decline</button>
+        <button type="button" className="analytics-accept" onClick={() => chooseAnalyticsConsent('granted')}>Allow analytics</button>
+      </div>
+    </aside>
+  ) : null;
+
   if (requestedPath !== '/') {
-    return <StaticPage path={requestedPath} />;
+    return (
+      <>
+        <StaticPage path={requestedPath} />
+        {analyticsConsentNotice}
+      </>
+    );
   }
 
   return (
     <div className="app-container">
       <a className="skip-link" href="#main-content">Skip to main content</a>
-      <div className="particles-container">
-        {clientReady && (
-          <Suspense fallback={null}>
-            <Particles
-              particleColors={["#00D4FF", "#ffffff"]}
-              particleCount={isMobile ? 48 : 150}
-              particleSpread={12}
-              speed={0.08}
-              particleBaseSize={90}
-              moveParticlesOnHover={false}
-              alphaParticles={false}
-              disableRotation={false}
-            />
-          </Suspense>
-        )}
-      </div>
-
-      <nav className={`floating-nav ${isNavVisible ? 'visible' : ''}`} ref={navRef}>
-        <div className="nav-indicator" ref={navIndicatorRef}></div>
-        <a href="#home" className={`${activeSection === 'home' ? 'active-link' : ''}`} onClick={(e) => handleNavClick(e, 'home')}>
-          <Home size={18} /> <span>Home</span>
-        </a>
-        <a href="#about" className={`${activeSection === 'about' ? 'active-link' : ''}`} onClick={(e) => handleNavClick(e, 'about')}>
-          <Star size={18} /> <span>About</span>
-        </a>
-
-        <a href="#pricing" className={`${activeSection === 'pricing' ? 'active-link' : ''}`} onClick={(e) => handleNavClick(e, 'pricing')}>
-          <Bolt size={18} /> <span>Pricing</span>
-        </a>
-        <a href="#portfolio" className={`${activeSection === 'portfolio' ? 'active-link' : ''}`} onClick={(e) => handleNavClick(e, 'portfolio')}>
-          <Briefcase size={18} /> <span>Portfolio</span>
-        </a>
-        <a href="#contact" className={`${activeSection === 'contact' ? 'active-link' : ''}`} onClick={(e) => handleNavClick(e, 'contact')}>
-          <Mail size={18} /> <span>Contact</span>
-        </a>
-      </nav>
-
-      <header className="minimal-header">
-        <a href="#home" className="brand-logo" aria-label="Voltz Digital home" onClick={(e) => handleNavClick(e, 'home')}>
-          <img src="/assets/voltz-logo.png" alt="Voltz Digital" width="668" height="374" fetchPriority="high" />
-        </a>
+      <header className="site-header" data-modal-background>
+        <div className="site-header-inner">
+          <a href="#home" className="brand-logo" aria-label="Voltz Digital home" onClick={(e) => handleNavClick(e, 'home')}>
+            <img src="/assets/voltz-logo.png" alt="Voltz Digital" width="668" height="374" fetchPriority="high" />
+          </a>
+          <button
+            type="button"
+            className="site-nav-toggle"
+            aria-label={isMobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={isMobileNavOpen}
+            aria-controls="site-nav-links"
+            onClick={() => setIsMobileNavOpen((open) => !open)}
+          >
+            {isMobileNavOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
+          <nav id="site-nav-links" className={`site-nav ${isMobileNavOpen ? 'is-open' : ''}`} aria-label="Primary navigation">
+            <a href="#portfolio" className={activeSection === 'portfolio' ? 'active-link' : ''} onClick={(e) => handleNavClick(e, 'portfolio')}>Work</a>
+            <a href="#about" className={activeSection === 'about' ? 'active-link' : ''} onClick={(e) => handleNavClick(e, 'about')}>Services</a>
+            <a href="#pricing" className={activeSection === 'pricing' ? 'active-link' : ''} onClick={(e) => handleNavClick(e, 'pricing')}>Pricing</a>
+            <a href="/about/">About</a>
+            <a className="site-nav-mobile-contact" href="/contact/" onClick={() => trackStandardEvent('Contact', { source: 'mobile_navigation' })}>Start a project</a>
+          </nav>
+          <a className="site-header-cta" href="/contact/" onClick={() => trackStandardEvent('Contact', { source: 'header' })}>
+            Start a project <ArrowRight size={15} strokeWidth={2.2} />
+          </a>
+        </div>
       </header>
 
-      <main id="main-content">
+      <main id="main-content" data-modal-background>
         {/* Home Section */}
         <section id="home" className="hero-pitch hero-poster">
           <div className="hero-poster-inner">
@@ -342,11 +356,11 @@ export default function App({ path }: AppProps) {
                   <span className="hero-poster-line hero-poster-mark">earn their keep</span>
                 </h1>
                 <p className="hero-poster-context fade-up delay-1">
-                  Strategy, design, and development for businesses that need their website to do more than exist.
+                  Strategy, design, and development for businesses launching their first serious website or replacing one that no longer works.
                 </p>
                 <div className="hero-poster-actions fade-up delay-2">
-                  <a href="#audit" className="hero-poster-primary" onClick={(e) => handleAuditClick(e, 'hero')}>
-                    Get my free visibility snapshot <ArrowRight size={18} strokeWidth={2} />
+                  <a href="#pricing" className="hero-poster-primary" onClick={(e) => handleNavClick(e, 'pricing')}>
+                    View website packages <ArrowRight size={18} strokeWidth={2} />
                   </a>
                   <a href="#portfolio" className="hero-poster-secondary" onClick={(e) => handleNavClick(e, 'portfolio')}>
                     View the work <ArrowRight size={16} strokeWidth={2} />
@@ -356,106 +370,92 @@ export default function App({ path }: AppProps) {
             </div>
 
             <div className="hero-poster-facts fade-up delay-3">
-              <div><Bolt size={17} strokeWidth={1.9} /><span><strong>7–14 days</strong> to launch</span></div>
+              <div><Bolt size={17} strokeWidth={1.9} /><span><strong>5–14 days</strong> for focused sites</span></div>
               <div><ShieldCheck size={17} strokeWidth={1.9} /><span><strong>Fixed-price</strong> packages</span></div>
               <div><Pen size={17} strokeWidth={1.9} /><span><strong>Custom-built</strong>, never templated</span></div>
             </div>
           </div>
         </section>
 
-        {/* Free Visibility Snapshot / Lead Capture Section */}
-        <section id="audit" className="minimal-section audit-inquiry-section">
-          <div className="container">
-            <div className="section-header fade-up">
-              <h2>Get your free visibility snapshot</h2>
-              <p>Tell us about your business — with or without a website today — and we'll send back what's working, what's missing, and a clear recommendation.</p>
-            </div>
-            <div className="fade-up delay-1 audit-inquiry-form">
-              <LeadForm />
-            </div>
-          </div>
-        </section>
-
         {/* About Section (Core Capabilities) */}
         <section id="about" className="minimal-section">
-          <div className="container">
-            <div className="section-header fade-up">
-              <h2>Core Capabilities</h2>
-              <p>Plan, design, and build the pages your customers need to act.</p>
+          <div className="container capabilities-layout">
+            <div className="section-header capabilities-intro fade-up">
+              <p className="section-kicker">What we do</p>
+              <h2>A focused website service, from first decision to launch.</h2>
+              <p>Strategy, design, development, and the practical foundations that help the finished site keep working.</p>
             </div>
-            <div className="grid grid-3">
-              <div className="minimal-card fade-up delay-1">
-                <Bolt size={32} strokeWidth={1.5} style={{ color: 'var(--primary)', marginBottom: '20px' }} />
-                <h3>Conversion-led websites</h3>
-                <p>Clear messaging, mobile-first layouts, and calls to action shaped around the way customers actually choose a business.</p>
-              </div>
-              <div className="minimal-card fade-up delay-2">
-                <Target size={32} strokeWidth={1.5} style={{ color: 'var(--primary)', marginBottom: '20px' }} />
-                <h3>Search-ready foundations</h3>
-                <p>Technical metadata, accessible structure, and fast-loading pages that give search engines a clean foundation to understand.</p>
-              </div>
-              <div className="minimal-card fade-up delay-3">
-                <ShieldCheck size={32} strokeWidth={1.5} style={{ color: 'var(--primary)', marginBottom: '20px' }} />
-                <h3>Website Maintenance</h3>
-                <p>Backups, updates, monitoring, and support that keep the website dependable after launch.</p>
-              </div>
-              <div className="minimal-card fade-up delay-1">
-                <Pen size={32} strokeWidth={1.5} style={{ color: 'var(--primary)', marginBottom: '20px' }} />
-                <h3>Copywriting</h3>
-                <p>Plain, specific messaging that explains what you offer, who it is for, and what the visitor should do next.</p>
-              </div>
-              <div className="minimal-card fade-up delay-2">
-                <TrendingUp size={32} strokeWidth={1.5} style={{ color: 'var(--primary)', marginBottom: '20px' }} />
-                <h3>Analytics Setup</h3>
-                <p>Optional Meta Pixel and Google Analytics integrations configured around useful actions such as enquiries and checkout starts.</p>
-              </div>
+            <div className="capabilities-list">
+              <article className="capability-row fade-up delay-1">
+                <span>01</span>
+                <div>
+                  <h3>Conversion-led websites</h3>
+                  <p>Clear messaging, mobile-first layouts, and calls to action shaped around the way customers actually choose a business.</p>
+                </div>
+              </article>
+              <article className="capability-row fade-up delay-2">
+                <span>02</span>
+                <div>
+                  <h3>Search-ready foundations</h3>
+                  <p>Technical metadata, accessible structure, and fast-loading pages that give search engines a clean foundation to understand.</p>
+                </div>
+              </article>
+              <article className="capability-row fade-up delay-3">
+                <span>03</span>
+                <div>
+                  <h3>Website maintenance</h3>
+                  <p>Backups, updates, monitoring, and support that keep the website dependable after launch.</p>
+                </div>
+              </article>
+              <article className="capability-row fade-up delay-1">
+                <span>04</span>
+                <div>
+                  <h3>Copywriting</h3>
+                  <p>Plain, specific messaging that explains what you offer, who it is for, and what the visitor should do next.</p>
+                </div>
+              </article>
+              <article className="capability-row fade-up delay-2">
+                <span>05</span>
+                <div>
+                  <h3>Analytics setup</h3>
+                  <p>Optional Meta Pixel and Google Analytics integrations configured around useful actions such as enquiries and checkout starts.</p>
+                </div>
+              </article>
             </div>
           </div>
         </section>
 
         {/* How It Works Section */}
-        <section id="how-it-works" className="minimal-section" style={{ background: 'rgba(255, 255, 255, 0.02)' }}>
+        <section id="how-it-works" className="minimal-section process-section">
           <div className="container">
             <div className="how-it-works-grid">
               <div className="fade-up how-it-works-header">
-                <h2 style={{ fontSize: 'clamp(2.5rem, 5vw, 4rem)', fontWeight: 500, letterSpacing: '-0.04em', lineHeight: 1.1, marginBottom: '20px' }}>
-                  Streamlined<br />
-                  <span style={{ color: 'var(--primary)' }}>Delivery</span>
-                </h2>
-                <p style={{ color: 'var(--text-muted)', fontSize: '1.1rem', lineHeight: 1.6, maxWidth: '400px' }}>
-                   A clear path from the first conversation to launch, with fewer handoffs and no mystery around the next step.
+                <p className="section-kicker">How it works</p>
+                <h2>A clear path to launch.</h2>
+                <p>
+                  Four defined steps, direct communication, and a clear next action at every stage.
                 </p>
               </div>
               
               <div className="how-it-works-steps">
                 {[
-                  { num: '01', title: 'Request your snapshot', desc: 'Tell us what the current website or social presence needs to accomplish.' },
-                  { num: '02', title: 'Choose the scope', desc: 'We recommend a package and confirm the pages, features, timeline, and responsibilities.' },
-                  { num: '03', title: 'Confirm and onboard', desc: 'Review the agreement, complete secure checkout, then submit the Google onboarding form.' },
-                  { num: '04', title: 'Build and launch', desc: 'Review focused milestones and launch in 7–14 days once content and approvals are ready.' }
+                  { num: '01', title: 'Share the project', desc: 'Tell us what the website needs to accomplish and what is getting in the way today.' },
+                  { num: '02', title: 'Confirm the scope', desc: 'We agree on the package, pages, features, timeline, and responsibilities before work begins.' },
+                  { num: '03', title: 'Pay and onboard', desc: 'Review the service agreement, complete secure checkout, and send the content we need.' },
+                  { num: '04', title: 'Build and launch', desc: 'Most Bronze and Silver sites launch in 5–14 business days once content and approvals are ready. Custom builds are scoped separately.' }
                 ].map((step, i) => (
-                  <div 
+                  <article
                     key={i} 
-                    className={`minimal-card how-it-works-step fade-up delay-${i % 4 + 1}`} 
-                    onMouseEnter={(e) => { 
-                      e.currentTarget.style.borderLeftColor = 'var(--primary)'; 
-                      e.currentTarget.style.transform = 'translateX(10px)'; 
-                    }} 
-                    onMouseLeave={(e) => { 
-                      e.currentTarget.style.borderLeftColor = 'rgba(0, 212, 255, 0.2)'; 
-                      e.currentTarget.style.transform = 'translateX(0)'; 
-                    }}
+                    className={`how-it-works-step fade-up delay-${i % 4 + 1}`}
                   >
                     <div className="how-it-works-step-num">
                       {step.num}
                     </div>
                     <div>
-                      <h4 style={{ fontSize: '1.5rem', marginBottom: '12px', fontWeight: 500 }}>{step.title}</h4>
-                      <p style={{ color: 'var(--text-muted)', fontSize: '1rem', lineHeight: 1.6, margin: 0 }}>
-                        {step.desc}
-                      </p>
+                      <h3>{step.title}</h3>
+                      <p>{step.desc}</p>
                     </div>
-                  </div>
+                  </article>
                 ))}
               </div>
             </div>
@@ -498,6 +498,62 @@ export default function App({ path }: AppProps) {
           </div>
         </section>
 
+        {/* Portfolio Section */}
+        <section id="portfolio" className="minimal-section">
+          <div className="container">
+            <div className="section-header fade-up">
+              <h2>Selected work</h2>
+              <p>Client work first, then independent builds that show the range of what we make.</p>
+            </div>
+
+            <div className="work-grid">
+              {portfolioItems.map((item) => (
+                <article key={item.id} className="work-card fade-up in-view">
+                  <button
+                    type="button"
+                    className="work-media"
+                    onClick={() => { setSelectedVideo(item.videoUrl); trackStandardEvent('ViewContent', { project: item.title }); }}
+                    aria-label={`Play the ${item.title} project reel`}
+                  >
+                    <img
+                      src={item.img}
+                      alt={item.title}
+                      referrerPolicy="no-referrer"
+                      loading="lazy"
+                      onError={(e) => {
+                        const target = e.currentTarget;
+                        if (!target.dataset.fallbackTried) {
+                          target.dataset.fallbackTried = 'true';
+                          if (item.videoUrl) {
+                            const posterUrl = item.videoUrl
+                              .replace(/\.(mp4|mov|webm)$/i, '.jpg')
+                              .replace('f_auto,q_auto,vc_auto', 'f_auto,q_auto,w_600');
+                            target.src = posterUrl;
+                          } else {
+                            target.src = 'https://res.cloudinary.com/dad155oxi/image/upload/f_auto,q_auto,w_600/v1776846762/WhatsApp_Image_2026-04-22_at_3.24.05_AM_fhqja8.jpg';
+                          }
+                        }
+                      }}
+                    />
+                    <span className="work-play"><Play size={15} strokeWidth={2.2} /> Reel</span>
+                  </button>
+                  <div className="work-meta">
+                    <span className="work-tag">{item.tag}</span>
+                    <h3>{item.title}</h3>
+                    <span className="work-sector">{item.sector}</span>
+                    {item.caseStudyUrl && (
+                      <a className="work-case" href={item.caseStudyUrl}>Case study <ArrowRight size={14} strokeWidth={2.2} /></a>
+                    )}
+                    {item.liveUrl && (
+                      <a className="work-case" href={item.liveUrl} target="_blank" rel="noreferrer">Visit live site <ExternalLink size={13} strokeWidth={2.2} /></a>
+                    )}
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* Pricing Section */}
         <section id="pricing" className="minimal-section">
           <div className="container">
@@ -507,9 +563,9 @@ export default function App({ path }: AppProps) {
             </div>
             <div className="grid grid-3">
               {([
-                { name: 'Bronze', price: '$600', desc: 'Perfect for small local businesses', features: ['Static Custom Design', 'Mobile Responsive', 'Basic SEO Setup', 'Contact Form'] },
-                { name: 'Silver', price: '$1200', desc: 'Great for growing companies', popular: true, features: ['Animated Custom Design', 'Advanced SEO Optimization', 'Performance Optimization', 'Launch Support'] },
-                { name: 'Custom build', price: 'Scoped to you', custom: true, desc: 'E-commerce, booking systems, or a larger build', features: ['Priced after we scope it', 'Advanced Motion Suite', 'Premium Infrastructure', 'Priority Technical Support'] }
+                { name: 'Bronze', price: '$600', desc: 'A focused first website for a small business', features: ['3–5 custom-designed pages', 'Mobile-responsive build', 'Foundational on-page SEO', 'Enquiry form and one revision round', 'Typical delivery: 5–10 business days'] },
+                { name: 'Silver', price: '$1,200', desc: 'More depth for a growing service business', popular: true, features: ['5–8 custom-designed pages', 'Purposeful motion and interactions', 'Expanded search foundations', 'Performance optimisation and two revision rounds', 'Typical delivery: 7–14 business days'] },
+                { name: 'Custom build', price: 'Scoped to you', custom: true, desc: 'E-commerce, booking systems, or a larger build', features: ['Priced after we scope it', 'Advanced integrations or commerce', 'Conversion and content support', 'Timeline confirmed before work begins'] }
               ] as { name: string; price: string; desc: string; features: string[]; popular?: boolean; custom?: boolean }[]).map((p, i) => (
                 <div key={i} className={`minimal-card pricing-card ${p.popular ? 'popular' : ''} fade-up delay-${i + 1}`}>
                   {p.popular && <div className="popular-badge">MOST POPULAR</div>}
@@ -523,8 +579,8 @@ export default function App({ path }: AppProps) {
                   </ul>
                   <div className="pricing-actions">
                     {p.custom ? (
-                      <a href="#audit" className="btn-outline btn-block" onClick={(e) => handleAuditClick(e, 'pricing_custom')}>
-                        Tell us about the project
+                      <a href="/contact/" className="btn-outline btn-block" onClick={() => trackStandardEvent('Contact', { source: 'pricing_custom' })}>
+                        Discuss a custom build
                       </a>
                     ) : (
                       <button onClick={() => handleCheckout(p.name)} className={p.popular ? "btn-primary-action btn-block" : "btn-outline btn-block"}>
@@ -537,43 +593,8 @@ export default function App({ path }: AppProps) {
             </div>
 
             <p className="pricing-reassurance fade-up delay-2">
-              Fixed-price packages · No long-term contracts · Not sure which fits? <a href="#audit" onClick={(e) => handleAuditClick(e, 'pricing')}>Get a free recommendation</a>
+              Fixed-price packages · No long-term contracts · Not sure which fits? <a href="/contact/" onClick={() => trackStandardEvent('Contact', { source: 'pricing' })}>Ask us which package fits</a>
             </p>
-
-            {/* Comparison Table */}
-            <div className="comparison-container fade-up delay-4">
-              <h3 style={{ textAlign: 'center', marginBottom: '40px', fontSize: '1.8rem', fontWeight: 500 }}>Compare Packages</h3>
-              <p className="comparison-scroll-hint">Swipe horizontally to compare every package</p>
-              <table className="comparison-table">
-                <thead>
-                  <tr>
-                    <th>Feature</th>
-                    <th>Bronze</th>
-                    <th className="highlight-col">Silver</th>
-                    <th>Custom build</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {[
-                    { name: 'Website Type', b: 'Static', s: 'Animated', g: 'Animated' },
-                    { name: 'Mobile Responsive', b: true, s: true, g: true },
-                    { name: 'Performance Optimization', b: true, s: true, g: true },
-                    { name: 'SEO Setup', b: 'Basic', s: 'Advanced', g: 'Premium' },
-                    { name: 'Advanced Motion', b: false, s: false, g: true },
-                    { name: 'Launch Support', b: false, s: true, g: true },
-                    { name: 'Priority Support', b: false, s: true, g: true },
-                    { name: 'Scope', b: 'Fixed', s: 'Fixed', g: 'Scoped with you' },
-                  ].map((row, i) => (
-                    <tr key={i}>
-                      <td>{row.name}</td>
-                      <td>{typeof row.b === 'boolean' ? (row.b ? <Check size={18} className="check-icon" /> : <X size={16} className="x-icon" />) : row.b}</td>
-                      <td className="highlight-col">{typeof row.s === 'boolean' ? (row.s ? <Check size={18} className="check-icon" /> : <X size={16} className="x-icon" />) : row.s}</td>
-                      <td>{typeof row.g === 'boolean' ? (row.g ? <Check size={18} className="check-icon" /> : <X size={16} className="x-icon" />) : row.g}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
 
             {/* Maintenance Pricing */}
             <div className="maintenance-section fade-up delay-1">
@@ -628,117 +649,52 @@ export default function App({ path }: AppProps) {
           </div>
         </section>
 
-        {/* Portfolio Section */}
-        <section id="portfolio" className="minimal-section">
+        {/* FAQ Section */}
+        <section className="minimal-section">
           <div className="container">
             <div className="section-header fade-up">
-              <h2>Selected work</h2>
-              <p>Client work first, then independent builds that show the range of what we make.</p>
+              <h2>Common questions</h2>
+              <p>Short answers about payment, delivery, hosting, and what happens after launch.</p>
             </div>
-
-            <div className="work-grid">
-              {portfolioItems.map((item) => (
-                <article key={item.id} className="work-card fade-up in-view">
-                  <button
-                    type="button"
-                    className="work-media"
-                    onClick={() => { setSelectedVideo(item.videoUrl); trackStandardEvent('ViewContent', { project: item.title }); }}
-                    aria-label={`Play the ${item.title} project reel`}
-                  >
-                    <img
-                      src={item.img}
-                      alt={item.title}
-                      referrerPolicy="no-referrer"
-                      loading="lazy"
-                      onError={(e) => {
-                        const target = e.currentTarget;
-                        if (!target.dataset.fallbackTried) {
-                          target.dataset.fallbackTried = 'true';
-                          if (item.videoUrl) {
-                            // Extract a high-performance, optimized thumbnail frame directly from the Cloudinary video asset
-                            const posterUrl = item.videoUrl
-                              .replace(/\.(mp4|mov|webm)$/i, '.jpg')
-                              .replace('f_auto,q_auto,vc_auto', 'f_auto,q_auto,w_600');
-                            target.src = posterUrl;
-                          } else {
-                            target.src = 'https://res.cloudinary.com/dad155oxi/image/upload/f_auto,q_auto,w_600/v1776846762/WhatsApp_Image_2026-04-22_at_3.24.05_AM_fhqja8.jpg';
-                          }
-                        }
-                      }}
-                    />
-                    <span className="work-play"><Play size={15} strokeWidth={2.2} /> Reel</span>
-                  </button>
-                  <div className="work-meta">
-                    <span className="work-tag">{item.tag}</span>
-                    <h3>{item.title}</h3>
-                    <span className="work-sector">{item.sector}</span>
-                    {item.caseStudyUrl && (
-                      <a className="work-case" href={item.caseStudyUrl}>Case study <ArrowRight size={14} strokeWidth={2.2} /></a>
-                    )}
-                  </div>
+            <div className="faq-list-simple fade-up delay-1">
+              {[
+                { q: 'Do I need to have a website already?', a: 'No. We build first websites for businesses starting from a social profile, a marketplace page, or no online presence at all. We also redesign existing websites when there is something useful to retain or improve.' },
+                { q: 'How do I pay?', a: 'We use WHOP for secure online checkout, so payment details are handled by the payment provider rather than stored by Voltz Digital. Available methods are shown during checkout. Clients in specific regions can also ask about alternative payment arrangements.' },
+                { q: 'What is included in the website packages?', a: 'Every package includes a custom-designed, mobile-responsive website, search-ready foundations, and a clear enquiry path. Bronze covers 3–5 pages, Silver covers 5–8 pages with more motion and optimisation, and custom builds cover larger sites, stores, or advanced integrations.' },
+                { q: 'Do you provide hosting and domain names?', a: 'Hosting is included only when your active maintenance plan expressly includes it. If that plan ends, we provide a handover and help move the website to an account you control. You purchase the domain in your own name, and we can guide you through setup.' },
+                { q: 'How long does it take to build a website?', a: 'Most Bronze and Silver websites take 5–14 business days. Custom builds receive a timeline after the final scope is confirmed. The clock starts after payment, onboarding, and the required content and branding materials are received.' },
+                { q: 'What happens after launch?', a: 'Once the website is live and launch support is complete, you can move to a monthly care plan or manage the website yourself. We will confirm the handover and ongoing responsibilities before launch.' }
+              ].map((faq, i) => (
+                <article key={i}>
+                  <h3>{faq.q}</h3>
+                  <p>{faq.a}</p>
                 </article>
               ))}
             </div>
           </div>
         </section>
 
-        {/* FAQ Section */}
-        <section className="minimal-section">
+        {/* Project enquiry and client onboarding */}
+        <section id="contact" className="minimal-section homepage-contact-section">
           <div className="container">
-            <div className="section-header fade-up">
-              <h2>Frequently Asked Questions</h2>
-              <p>Everything you need to know about our services and pricing.</p>
-            </div>
-            <div className="faq-container fade-up delay-1">
-              {[
-                { q: 'How do I pay?', a: 'We use WHOP for secure online checkout, so payment details are handled by the payment provider rather than stored by Voltz Digital. Available methods are shown during checkout. Clients in specific regions can also ask about alternative payment arrangements.' },
-                { q: 'What is included in the website packages?', a: 'All packages include a custom-designed, mobile-responsive website, basic SEO optimization, and a contact form. Higher-tier packages include additional features like booking systems, advanced motion suites, and professional copywriting.' },
-                { q: 'Do you provide hosting and domain names?', a: 'Hosting is included for as long as you stay on a maintenance plan — if the plan ends, so does the hosting, and we will help you move the site to your own account. Domain names are purchased separately by you so the domain stays in your name, but we can walk you through it.' },
-                { q: 'How long does it take to build a website?', a: 'Bronze takes about 5 days and Silver about 7 days. Custom builds are scoped individually and we agree the timeline with you before starting. In every case the clock begins once we have received all the content and branding materials we need from you.' },
-                { q: 'What happens after launch?', a: 'Once the website is live and launch support is complete, you can move to a monthly care plan or manage the website yourself. We will confirm the handover and ongoing responsibilities before launch.' }
-              ].map((faq, i) => (
-                <div key={i} className="faq-item">
-                  <button className="faq-question" onClick={(e) => {
-                    const item = e.currentTarget.parentElement;
-                    const answer = item?.querySelector('.faq-answer') as HTMLElement;
-                    const isActive = item?.classList.contains('active');
-                    
-                    document.querySelectorAll('.faq-item').forEach(el => {
-                      el.classList.remove('active');
-                      (el.querySelector('.faq-answer') as HTMLElement).style.maxHeight = '0';
-                    });
-
-                    if (!isActive && item && answer) {
-                      item.classList.add('active');
-                      answer.style.maxHeight = answer.scrollHeight + 'px';
-                    }
-                  }}>
-                    {faq.q}
-                    <ChevronDown size={20} className="faq-icon" />
-                  </button>
-                  <div className="faq-answer">
-                    <p>{faq.a}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* Client Onboarding Section */}
-        <section id="contact" className="minimal-section onboarding-only-section">
-          <div className="container">
-            <div className="onboarding-only-panel fade-up">
-              <div className="onboarding-only-copy">
-                <span className="eyebrow">Client onboarding</span>
-                <h2>Already paid? Start here.</h2>
-                <p>Send through your business details, goals, content, and brand assets, and we'll get straight into the build.</p>
+            <div className="homepage-contact-panel fade-up">
+              <div className="homepage-contact-copy">
+                <span className="section-kicker">Ready when you are</span>
+                <h2>Tell us what the website needs to do.</h2>
+                <p>Starting without a website or replacing one that no longer works? Share the business goal and the package you are considering. We will reply with a practical next step.</p>
+                <a className="hero-poster-primary" href="/contact/" onClick={() => trackStandardEvent('Contact', { source: 'homepage_cta' })}>
+                  Start a project <ArrowRight size={18} />
+                </a>
               </div>
-              <aside className="onboarding-only-action">
+              <aside className="homepage-onboarding-action">
                 <div className="onboarding-action-head">
                   <span className="client-onboarding-icon"><LockKeyhole size={19} /></span>
-                  <h3>Secure onboarding form</h3>
+                  <div>
+                    <p className="section-kicker">Existing clients</p>
+                    <h3>Already paid?</h3>
+                  </div>
                 </div>
+                <p>Send your business details, goals, content, and brand assets through the secure onboarding form.</p>
                 <a
                   href={GOOGLE_ONBOARDING_URL}
                   target="_blank"
@@ -748,11 +704,6 @@ export default function App({ path }: AppProps) {
                 >
                   Open onboarding form <ExternalLink size={17} />
                 </a>
-                <p className="security-note">Never submit passwords, payment details, or access codes through the form. We’ll provide a secure transfer method if account access is required.</p>
-                <div className="direct-email">
-                  <Mail size={17} />
-                  <a href="mailto:info@voltzdigitalja.com" onClick={() => trackStandardEvent('Contact', { source: 'email_link' })}>info@voltzdigitalja.com</a>
-                </div>
               </aside>
             </div>
           </div>
@@ -762,8 +713,17 @@ export default function App({ path }: AppProps) {
       {/* Video Modal */}
       {selectedVideo && (
         <div className="video-modal" onClick={() => setSelectedVideo(null)}>
-          <div className="video-modal-content" onClick={e => e.stopPropagation()}>
-            <button className="close-modal" onClick={() => setSelectedVideo(null)} aria-label="Close project presentation">
+          <div
+            className="video-modal-content"
+            ref={videoDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="project-reel-title"
+            tabIndex={-1}
+            onClick={e => e.stopPropagation()}
+          >
+            <h2 id="project-reel-title" className="sr-only">Project reel</h2>
+            <button ref={videoCloseRef} className="close-modal" onClick={() => setSelectedVideo(null)} aria-label="Close project presentation">
               <X size={24} />
             </button>
             <div className="video-container">
@@ -802,13 +762,13 @@ export default function App({ path }: AppProps) {
         </div>
       )}
 
-      <footer className="minimal-footer">
+      <footer className="minimal-footer" data-modal-background>
         <div className="footer-grid">
           <div className="footer-col">
             <a className="brand-logo footer-brand-logo" href="#home" aria-label="Voltz Digital home" onClick={(e) => handleNavClick(e, 'home')}>
               <img src="/assets/voltz-logo.png" alt="Voltz Digital" width="668" height="374" loading="lazy" />
             </a>
-            <p>Conversion-focused websites for Jamaican and international businesses ready to grow.</p>
+            <p>First websites and strategic redesigns for Jamaican and international businesses ready to grow.</p>
             <a className="footer-email" href="mailto:info@voltzdigitalja.com">info@voltzdigitalja.com</a>
           </div>
           <div className="footer-col">
@@ -848,10 +808,13 @@ export default function App({ path }: AppProps) {
         </div>
       </footer>
 
+      {analyticsConsentNotice}
+
       <button 
         className={`scroll-to-top ${scrollY > 500 ? 'visible' : ''}`} 
         onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
         aria-label="Scroll to top"
+        data-modal-background
         style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
       >
         <ArrowUp size={20} />
@@ -859,12 +822,21 @@ export default function App({ path }: AppProps) {
 
       {selectedPackageForAgreement && (
         <div className="video-modal" style={{ zIndex: 3000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div className="video-modal-content service-agreement-modal" style={{ maxWidth: '800px', width: '90%', maxHeight: '90vh', display: 'flex', flexDirection: 'column', background: '#050505', border: '1px solid rgba(0, 212, 255, 0.2)', borderRadius: '16px' }} onClick={e => e.stopPropagation()}>
+          <div
+            className="video-modal-content service-agreement-modal"
+            ref={agreementDialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="service-agreement-title"
+            tabIndex={-1}
+            style={{ maxWidth: '800px', width: '90%', maxHeight: '90vh', display: 'flex', flexDirection: 'column', background: '#050505', border: '1px solid rgba(0, 212, 255, 0.2)', borderRadius: '16px' }}
+            onClick={e => e.stopPropagation()}
+          >
             
             {/* Modal Header */}
             <div className="service-agreement-header" style={{ padding: '24px 32px', borderBottom: '1px solid rgba(255, 255, 255, 0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
-                <h3 style={{ fontSize: '1.6rem', fontWeight: 500, margin: 0, color: '#fff', letterSpacing: '-0.02em' }}>
+                <h3 id="service-agreement-title" style={{ fontSize: '1.6rem', fontWeight: 500, margin: 0, color: '#fff', letterSpacing: '-0.02em' }}>
                   {selectedPackageForAgreement === 'Standalone' ? 'Voltz Digital Service Agreement' : `Service Agreement: ${selectedPackageForAgreement} Package`}
                 </h3>
                 <p style={{ margin: '4px 0 0 0', fontSize: '0.9rem', color: 'var(--text-muted)', opacity: 0.8 }}>
@@ -872,6 +844,7 @@ export default function App({ path }: AppProps) {
                 </p>
               </div>
               <button 
+                ref={agreementCloseRef}
                 onClick={() => setSelectedPackageForAgreement(null)} 
                 aria-label="Close service agreement"
                 style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', opacity: 0.7 }}
@@ -888,7 +861,7 @@ export default function App({ path }: AppProps) {
                 <div style={{ textAlign: 'center', borderBottom: '1px solid rgba(255, 255, 255, 0.05)', paddingBottom: '20px', marginBottom: '10px' }}>
                   <h2 style={{ fontSize: '1.8rem', fontWeight: 600, color: 'var(--primary)', margin: '0 0 8px 0', letterSpacing: '0.05em' }}>VOLTZ DIGITAL</h2>
                   <h4 style={{ fontSize: '1.1rem', fontWeight: 500, color: '#fff', margin: '0 0 12px 0', letterSpacing: '0.1em' }}>SERVICE AGREEMENT</h4>
-                  <p style={{ margin: 0, fontSize: '0.85rem', color: 'rgba(255,255,255,0.4)', fontStyle: 'italic' }}>Last Updated: June 2026</p>
+                  <p style={{ margin: 0, fontSize: '0.85rem', color: 'rgba(255,255,255,0.55)', fontStyle: 'italic' }}>Last Updated: September 2026</p>
                 </div>
 
                 <p style={{ fontWeight: 500 }}>
@@ -926,7 +899,8 @@ export default function App({ path }: AppProps) {
 
                 <div>
                   <h5 style={{ color: '#fff', fontWeight: 600, fontSize: '1.1rem', marginBottom: '8px' }}>PAYMENT</h5>
-                  <p>All project payments are due in full before work begins unless otherwise agreed in writing.</p>
+                  <p>Project payments are due in full before work begins unless the selected checkout option expressly offers a 50% deposit.</p>
+                  <p style={{ marginTop: '8px' }}>For an approved split payment, the first 50% is due before work begins and the remaining 50% is due before launch, transfer, or delivery of the final website.</p>
                   <p style={{ marginTop: '8px' }}>Payments are processed securely through approved payment providers.</p>
                   <p style={{ marginTop: '8px' }}>By submitting payment, the Client authorizes Voltz Digital to begin work on the selected service package.</p>
                 </div>
@@ -943,8 +917,8 @@ export default function App({ path }: AppProps) {
 
                 <div>
                   <h5 style={{ color: '#fff', fontWeight: 600, fontSize: '1.1rem', marginBottom: '8px' }}>REVISIONS</h5>
-                  <p>Projects include revisions appropriate to the purchased package.</p>
-                  <p style={{ marginTop: '8px' }}>Minor design and content adjustments are included.</p>
+                  <p>Unless the selected checkout option or written proposal states otherwise, Bronze includes one revision round and Silver includes two. Custom-build revisions are confirmed in the proposal.</p>
+                  <p style={{ marginTop: '8px' }}>Each round covers a consolidated set of minor design and content adjustments within the agreed scope.</p>
                   <p style={{ marginTop: '8px' }}>Requests that significantly alter the original scope, structure, functionality, or direction of the project may require additional fees.</p>
                   <p style={{ marginTop: '8px' }}>Voltz Digital reserves the right to determine whether a request falls outside the original scope.</p>
                 </div>
@@ -982,16 +956,14 @@ export default function App({ path }: AppProps) {
 
                 <div>
                   <h5 style={{ color: '#fff', fontWeight: 600, fontSize: '1.1rem', marginBottom: '8px' }}>DOMAINS, HOSTING, AND THIRD-PARTY SERVICES</h5>
-                  <p>Unless otherwise specified:</p>
-                  <p style={{ marginTop: '8px', fontWeight: 500 }}>The Client is responsible for:</p>
+                  <p>The Client is responsible for keeping domain registration, email, software licences, and third-party subscriptions in accounts the Client owns or controls.</p>
+                  <p style={{ marginTop: '8px', fontWeight: 500 }}>Hosting responsibility depends on the selected service:</p>
                   <ul style={{ listStyleType: 'disc', paddingLeft: '20px', marginTop: '4px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                    <li>Domain registration.</li>
-                    <li>Hosting fees.</li>
-                    <li>Third-party subscriptions.</li>
-                    <li>Email services.</li>
-                    <li>Software licensing fees.</li>
+                    <li>Hosting is included only when the selected maintenance package or written proposal expressly says it is included.</li>
+                    <li>Otherwise, the Client is responsible for hosting fees and the hosting account.</li>
+                    <li>If an included-hosting plan ends, Voltz Digital will provide a website handover and reasonable migration assistance so the Client can move to an account it controls.</li>
                   </ul>
-                  <p style={{ marginTop: '8px' }}>Voltz Digital may assist with setup but does not assume ownership of third-party accounts.</p>
+                  <p style={{ marginTop: '8px' }}>Voltz Digital may assist with setup but does not assume ownership of the Client's domain or third-party accounts.</p>
                 </div>
 
                 <div>
@@ -1001,7 +973,7 @@ export default function App({ path }: AppProps) {
                   <p style={{ marginTop: '8px', fontWeight: 500 }}>If maintenance is cancelled:</p>
                   <ul style={{ listStyleType: 'disc', paddingLeft: '20px', marginTop: '4px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
                     <li>The Client retains ownership of the website.</li>
-                    <li>The website remains operational under the Client\'s hosting arrangements.</li>
+                    <li>If hosting was included, the Client must move the website to its own hosting arrangement; Voltz Digital will provide reasonable handover assistance.</li>
                     <li>Voltz Digital\'s maintenance obligations cease.</li>
                   </ul>
                 </div>
@@ -1099,7 +1071,7 @@ export default function App({ path }: AppProps) {
                       Cancel
                     </button>
 
-                    {(selectedPackageForAgreement === 'Silver' || selectedPackageForAgreement === 'Gold') ? (
+                    {selectedPackageForAgreement === 'Silver' ? (
                       <div className="service-agreement-payment-options flex gap-4 items-start">
                         <button 
                           disabled={!agreementChecked} 
@@ -1117,7 +1089,7 @@ export default function App({ path }: AppProps) {
                             height: '46px'
                           }}
                         >
-                          Pay Upfront (100%) <ArrowRight size={16} />
+                          Pay in full — $1,200 <ArrowRight size={16} />
                         </button>
                         
                         <div className="service-agreement-split-options flex flex-col gap-3">
@@ -1139,7 +1111,7 @@ export default function App({ path }: AppProps) {
                                height: '46px'
                              }}
                            >
-                             Pay 50% To Start <ArrowRight size={16} />
+                              Pay 50% deposit — $600 <ArrowRight size={16} />
                            </button>
                            
                            <button 
@@ -1148,7 +1120,7 @@ export default function App({ path }: AppProps) {
                              className="text-[0.85rem] text-white hover:text-[#00D4FF] transition duration-300 underline flex justify-end"
                              style={{ cursor: agreementChecked ? 'pointer' : 'not-allowed', width: '100%', textAlign: 'right' }}
                            >
-                             Pay Remaining 50% Balance
+                              Already paid the deposit? Pay the remaining $600
                            </button>
                         </div>
                       </div>

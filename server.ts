@@ -33,7 +33,7 @@ async function startServer() {
           filePath.includes(`${path.sep}assets${path.sep}`) ||
           filePath.includes(`${path.sep}portfolio${path.sep}`)
         ) {
-          response.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          response.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
         }
       },
     }));
