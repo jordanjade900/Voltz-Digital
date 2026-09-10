@@ -106,7 +106,7 @@ export default function LeadForm({ initialPackage = '' }: LeadFormProps) {
             <option value="">Recommend one for me</option>
             <option value="Bronze">Bronze — $600</option>
             <option value="Silver">Silver — $1,200</option>
-            <option value="Gold">Gold — $2,500</option>
+            <option value="Custom build">Custom build — scoped to you</option>
             <option value="Pulse">Pulse maintenance — $99/month</option>
             <option value="Supercharge">Supercharge maintenance — $169/month</option>
           </select>
