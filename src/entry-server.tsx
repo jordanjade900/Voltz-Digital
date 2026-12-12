@@ -15,7 +15,7 @@ const organizationSchema = {
   '@id': `${SITE_URL}/#organization`,
   name: 'Voltz Digital',
   url: `${SITE_URL}/`,
-  email: 'info@voltzdigitalja.com',
+  email: 'voltzkxng2318@gmail.com',
   logo: `${SITE_URL}/assets/voltz-logo.png`,
   description: 'Independent web design and development studio in Kingston, Jamaica.',
   address: {

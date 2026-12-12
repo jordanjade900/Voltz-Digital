@@ -141,7 +141,7 @@ export default function LeadForm({ initialPackage = '' }: LeadFormProps) {
 
       {submitState === 'error' && (
         <p className="lead-form-error" role="alert">
-          We couldn’t send the form. Email <a href="mailto:info@voltzdigitalja.com">info@voltzdigitalja.com</a> and we’ll help directly.
+          We couldn’t send the form. Email <a href="mailto:voltzkxng2318@gmail.com">voltzkxng2318@gmail.com</a> and we’ll help directly.
         </p>
       )}
     </form>

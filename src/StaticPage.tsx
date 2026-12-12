@@ -82,7 +82,7 @@ export default function StaticPage({path}: StaticPageProps) {
               {route.kind === 'not-found' ? (
                 <a className="static-primary" href="/">Return home <ArrowRight size={19} /></a>
               ) : route.kind === 'contact' ? (
-                <a className="static-text-link" href="mailto:info@voltzdigitalja.com"><Mail size={18} /> info@voltzdigitalja.com</a>
+                <a className="static-text-link" href="mailto:voltzkxng2318@gmail.com"><Mail size={18} /> voltzkxng2318@gmail.com</a>
               ) : (
                 <>
                   <a className="static-primary" href="/contact/">Start a project <ArrowRight size={19} /></a>
@@ -176,7 +176,7 @@ export default function StaticPage({path}: StaticPageProps) {
         <a className="static-brand-logo" href="/" aria-label="Voltz Digital home"><img src="/assets/voltz-logo.png" alt="Voltz Digital" width="668" height="374" loading="lazy" /></a>
         <p>Web design from Kingston, Jamaica.</p>
         <div>
-          <a href="mailto:info@voltzdigitalja.com">info@voltzdigitalja.com</a>
+          <a href="mailto:voltzkxng2318@gmail.com">voltzkxng2318@gmail.com</a>
           <a href="/privacy.html">Privacy</a>
           <span>© 2026 Voltz Digital</span>
         </div>
