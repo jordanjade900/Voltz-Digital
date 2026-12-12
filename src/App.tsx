@@ -769,7 +769,7 @@ export default function App({ path }: AppProps) {
               <img src="/assets/voltz-logo.png" alt="Voltz Digital" width="668" height="374" loading="lazy" />
             </a>
             <p>First websites and strategic redesigns for Jamaican and international businesses ready to grow.</p>
-            <a className="footer-email" href="mailto:info@voltzdigitalja.com">info@voltzdigitalja.com</a>
+            <a className="footer-email" href="mailto:voltzkxng2318@gmail.com">voltzkxng2318@gmail.com</a>
           </div>
           <div className="footer-col">
             <h4>Platform</h4>
@@ -793,7 +793,7 @@ export default function App({ path }: AppProps) {
             <h4>Connect</h4>
             <ul className="footer-links">
               <li><a href="/contact/">Contact Us</a></li>
-              <li><a href="mailto:info@voltzdigitalja.com">info@voltzdigitalja.com</a></li>
+              <li><a href="mailto:voltzkxng2318@gmail.com">voltzkxng2318@gmail.com</a></li>
               <li><span>Kingston, Jamaica</span></li>
               <li><a href={GOOGLE_ONBOARDING_URL} target="_blank" rel="noopener noreferrer">Client Onboarding</a></li>
             </ul>
